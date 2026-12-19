@@ -30,7 +30,21 @@
 .paragraph-modes button{flex:1}
 .studio button.text-hit.paragraph-hit{background:#6854ff0d;box-shadow:inset 3px 0 #7252ee77;outline:1px solid #7357ed44;border-radius:3px}
 .studio button.text-hit.paragraph-hit:hover{background:#7357ed24;outline:2px solid #7357ed}
-.studio .paragraph-work textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:100px;padding:12px;border:1px solid #8078cb88;border-radius:9px;line-height:1.5;font:inherit;line-height:1.5;color:inherit;background:#8181bf0a}
-.studio .paragraph-work fieldset{gap:10px;max-height:calc(100dvh - 100px);overflow:auto}
 .ink-dot{display:inline-block;width:12px;height:12px;vertical-align:middle;border:1px solid #888;border-radius:50%}
-@media(min-width:801px){.studio .paragraph-work{grid-template-columns:minmax(280px,34%) minmax(0,1fr)}}
+.paper-editor{max-width:940px;margin:auto}
+.studio .paper-pick fieldset,.paper-actions{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;position:static;font-size:13px;padding:10px}
+.paper-pick fieldset small{flex-basis:100%}
+.paper-pick fieldset strong{display:none}
+.paper-actions select{max-width:170px}
+.paper-bar{position:sticky;top:72px;z-index:20;border-radius:12px;background:var(--surface,#f5f5fc);color:var(--text,#202337);box-shadow:0 2px 16px #181b4418;margin:10px auto;padding:0 6px 7px;border:1px solid #8585be55}
+.paper-bar small,.paper-bar p{margin:0 10px}
+.paper-stack,.paper-sheet{position:relative}
+.paper-sheet+.paper-sheet{margin-top:18px}
+.paper-sheet canvas{display:block;cursor:text;touch-action:pan-y;user-select:none}
+.paper-caret,.paper-selection{position:absolute;pointer-events:none}
+.paper-selection{background:#377aff55}
+.paper-caret{width:2px;scroll-margin:200px 0 65px}
+.paper-caret.active{background:#3430ce;animation:paper-blink 1.15s steps(1) infinite}
+@keyframes paper-blink{50%{opacity:.18}}
+.studio textarea.paper-input{position:absolute;opacity:0;pointer-events:none;width:2px;height:18px;min-width:0;min-height:0;padding:0;border:0;resize:none;overflow:hidden;font-size:16px}
+@media(max-width:660px){.paper-bar{top:54px}.paper-actions{gap:5px;padding:5px}.studio .paper-actions button,.studio .paper-actions select{font-size:12px;padding:6px}}

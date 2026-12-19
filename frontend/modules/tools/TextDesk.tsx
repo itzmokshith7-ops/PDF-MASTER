@@ -5,7 +5,7 @@ import {Link} from 'react-router-dom'
 import {room} from './textLayout'
 import {scanPage,replaceScan,wholeLine} from './scanText'
 import {paragraphs,protectArtwork,type Paragraph} from './paragraphLayout'
-import {ParagraphDesk} from './ParagraphDesk'
+import {ParagraphDesk,type PagePoint} from './ParagraphDesk'
 
 export default function TextDesk({file,close,draw}:{file:File,close:()=>void,draw:(f:File)=>void}){
   const [history,save]=useState([file])
@@ -21,8 +21,11 @@ export default function TextDesk({file,close,draw}:{file:File,close:()=>void,dra
   const [scanned,markPage]=useState<number[]>([])
   const [progress,report]=useState('')
   const [showTargets,highlight]=useState(true)
-  const [paragraphMode,switchMode]=useState(false)
+  const [paragraphMode,switchMode]=useState(true)
+  const [at,setAt]=useState({x:0,y:0})
   const [selected,select]=useState<Paragraph>()
+  const nextPoint=useRef<PagePoint|undefined>(undefined)
+  const undoPages=useRef(new WeakMap<File,number>())
   const [dimensions,measure]=useState({width:0,height:0})
   const [error,fail]=useState('')
   const [busy,wait]=useState(false)
@@ -31,6 +34,18 @@ export default function TextDesk({file,close,draw}:{file:File,close:()=>void,dra
     paragraphs(runs,dimensions.width,dimensions.height,canvas.current.height):[],[runs,dimensions,paragraphMode,progress])
   const space=useMemo(()=>run&&runs&&canvas.current?room(canvas.current,run,runs):undefined,[run,runs])
   const useScan=scan||scanned.includes(page)
+  function openAt(point:PagePoint,items:Paragraph[]){
+    const target=items.find(g=>g.rows.some(r=>point.x>=r.left-2&&point.x<=r.right+2&&point.y>=r.top-2&&point.y<=r.bottom+2))
+    if(target&&canvas.current){
+      setAt(point);select(protectArtwork(target,canvas.current))
+    }
+  }
+  useEffect(()=>{
+    if(nextPoint.current&&groups.length){
+      openAt(nextPoint.current,groups)
+      nextPoint.current=undefined
+    }
+  },[groups])
   useEffect(()=>{
     let active=true
     const controller=new AbortController()
@@ -68,23 +83,25 @@ export default function TextDesk({file,close,draw}:{file:File,close:()=>void,dra
       const result=run.scan?await replaceScan(current,page,canvas.current,run,value,font,space):
         (await textPage(current,page,{run,value,font,space})).result
       if(run.scan&&!scanned.includes(page))markPage([...scanned,page])
-      if(result){save([...history.slice(-4),result]);pick(undefined)}
+      if(result){undoPages.current.set(result,page);save([...history.slice(-4),result]);pick(undefined)}
     }catch(e){fail(String(e))}finally{wait(false)}
   }
   return <>
-  {selected&&canvas.current&&<ParagraphDesk file={current} page={page} source={canvas.current} paragraph={selected}
-    cancel={()=>select(undefined)} commit={(f,added)=>{
+  {selected&&canvas.current&&<ParagraphDesk key={selected.main.index} file={current} page={page} source={canvas.current} paragraph={selected} groups={groups} at={at}
+    cancel={()=>select(undefined)} commit={(f,added,next)=>{
+      if(f===current&&next){openAt(next,groups);return}
+      if(next){nextPoint.current=next;list(undefined);go(page+next.sheet)}
       if(selected.scan)markPage([...new Set([...scanned,...Array.from({length:added+1},(_,i)=>page+i)])])
-      select(undefined);save([...history.slice(-4),f])
+      undoPages.current.set(f,page);select(undefined);save([...history.slice(-4),f])
     }}/>}
-  <div className="studio-grid" style={selected?{display:'none'}:undefined}>
+  <div className={paragraphMode?'paper-editor paper-pick':'studio-grid'} style={selected?{display:'none'}:undefined}>
     <fieldset disabled={busy}>
       <strong>Edit existing text</strong>
       <div className="paragraph-modes">
         <button disabled={!!run} aria-pressed={!paragraphMode} onClick={()=>switchMode(false)}>Words</button>
         <button disabled={!!run} aria-pressed={paragraphMode} onClick={()=>switchMode(true)}>Paragraphs</button>
       </div>
-      <p>{paragraphMode?'Click a paragraph to rewrap the text and move the lines below it.':'Click text to edit it. Enter applies your change, Esc cancels. Clear the text to delete it.'}</p>
+      <p>{paragraphMode?'Click anywhere in a paragraph and start typing.':'Click text to edit it. Enter applies your change, Esc cancels. Clear the text to delete it.'}</p>
       {!run&&<label><input type="checkbox" checked={scan} onChange={e=>enableScan(e.target.checked)}/> Scan mixed pages for words</label>}
       <label><input type="checkbox" checked={showTargets} onChange={e=>highlight(e.target.checked)}/> Show editable areas</label>
       {run?.compressed&&<p>This text looks squeezed. Apply the edit to restore normal character widths.</p>}
@@ -101,7 +118,7 @@ export default function TextDesk({file,close,draw}:{file:File,close:()=>void,dra
       {state.kind==='password'&&<Link to="/tools/unlock">Unlock this PDF first</Link>}
       {runs?.length===0&&!progress&&<p>No readable words found. Try a clearer English scan.</p>}
       {!!runs?.some(r=>r.scan)&&<small>Blue regions are scanned text. Edits cover image pixels with selectable text. Original images and hidden OCR may remain.</small>}
-      <button disabled={history.length<2} onClick={()=>{save(history.slice(0,-1));fail('')}}>Undo edit</button>
+      <button disabled={history.length<2} onClick={()=>{go(undoPages.current.get(current)??1);nextPoint.current=undefined;save(history.slice(0,-1));fail('')}}>Undo edit</button>
       <button className="export" disabled={current===file||!!run} onClick={()=>{
         const a=document.createElement('a');a.href=URL.createObjectURL(current);a.download='edited.pdf';a.click()
         setTimeout(()=>URL.revokeObjectURL(a.href),60000)
@@ -129,7 +146,11 @@ export default function TextDesk({file,close,draw}:{file:File,close:()=>void,dra
           onKeyDown={e=>{if(e.key==='Escape'){pick(undefined);fail('')}else if(e.key==='Enter'&&!e.nativeEvent.isComposing){e.preventDefault();apply()}}}/>}
         {paragraphMode?groups.map((p,i)=><button className="text-hit paragraph-hit" key={i}
           aria-label={'Edit paragraph '+(i+1)+': '+p.text.slice(0,65)} title={p.text.slice(0,110)}
-          onClick={()=>select(protectArtwork(p,canvas.current!))} style={{left:p.left/p.width*100+'%',width:(p.right-p.left)/p.width*100+'%',
+          onClick={e=>{
+            const box=canvas.current!.getBoundingClientRect()
+            setAt(e.detail?{x:(e.clientX-box.left)*p.width/box.width,y:(e.clientY-box.top)*p.height/box.height}:{x:p.first,y:p.top})
+            select(protectArtwork(p,canvas.current!))
+          }} style={{left:p.left/p.width*100+'%',width:(p.right-p.left)/p.width*100+'%',
             top:p.top/p.height*100+'%',height:(p.bottom-p.top)/p.height*100+'%'}}/>):
         runs?.map(r=><button className={'text-hit'+(r.scan?' scan-hit':'')} disabled={busy||!!progress} key={r.index} title={r.text} aria-label={'Edit '+r.text}
           onClick={()=>{pick(r);style('Original');input(r.text);fail('')}}

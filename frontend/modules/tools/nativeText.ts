@@ -4,7 +4,7 @@ import wasm from '@embedpdf/pdfium/pdfium.wasm?url'
 import {wrap,overflow,type Space} from './textLayout'
 import type {ScanStyle} from './scanText'
 import {plan,type Paragraph,type Plan} from './paragraphLayout'
-export type Run={index:number,text:string,x:number,y:number,w:number,h:number,scan?:ScanStyle,compressed?:boolean,pt?:number,ink?:number[]}
+export type Run={index:number,text:string,x:number,y:number,w:number,h:number,scan?:ScanStyle,compressed?:boolean,pt?:number,ink?:number[],family?:string}
 async function boot(){
   const res=await fetch(wasm)
   if(!res.ok)throw Error('Could not load the text engine.')
@@ -13,6 +13,45 @@ async function boot(){
   return lib
 }
 let instance:ReturnType<typeof boot>|undefined
+
+// Keep one read-only source and a scratch text object for the active edit.
+// Measuring lines does not regenerate page contents or serialize the PDF.
+export async function nativeMetrics(file:File,num:number,q:Paragraph,font:string){
+  const p=await(instance??=boot())
+  const data=new Uint8Array(await file.arrayBuffer())
+  const m=p.pdfium as typeof p.pdfium & {
+    _malloc:(n:number)=>number;_free:(ptr:number)=>void;HEAPU8:Uint8Array;HEAPF32:Float32Array
+  }
+  const input=m._malloc(data.length),ptr=m._malloc(65536)
+  let doc=0,page=0,obj=0
+  function close(){
+    if(obj)p.FPDFPageObj_Destroy(obj)
+    if(page)p.FPDF_ClosePage(page)
+    if(doc)p.FPDF_CloseDocument(doc)
+    if(ptr)m._free(ptr)
+    if(input)m._free(input)
+  }
+  try{
+    if(!ptr||!input)throw Error('Not enough memory for this page.')
+    m.HEAPU8.set(data,input)
+    doc=p.FPDF_LoadMemDocument(input,data.length,'')
+    if(!doc||!(page=p.FPDF_LoadPage(doc,num-1)))throw Error('Cannot measure this page.')
+    const original=p.FPDFPage_GetObject(page,q.main.index)
+    if(!original)throw Error('This text is no longer available.')
+    obj=font==='Original'?p.FPDFPageObj_CreateTextObj(doc,p.FPDFTextObj_GetFont(original),q.size):p.FPDFPageObj_NewTextObj(doc,font,q.size)
+    if(!obj)throw Error('Choose a replacement font.')
+    const measure=(s:string)=>{
+      if(!s)return 0
+      m.stringToUTF16(s,ptr,65536)
+      if(!p.FPDFText_SetText(obj,ptr)||!p.FPDFPageObj_GetBounds(obj,ptr,ptr+4,ptr+8,ptr+12))
+        throw Error('Choose another font for these characters.')
+      return m.HEAPF32[ptr/4+2]-Math.min(0,m.HEAPF32[ptr/4])
+    }
+    measure(q.main.text)
+    const ascent=Math.max(q.size*.65,Math.min(q.size*.86,m.HEAPF32[ptr/4+3]))
+    return {measure,ascent,close}
+  }catch(e){close();throw e}
+}
 
 export async function textPage(file:File,num:number,change?:{run:Run,value:string,font:string,space:Space},
   flow?:{paragraph:Paragraph,value:string,font:string}){
@@ -66,7 +105,9 @@ export async function textPage(file:File,num:number,change?:{run:Run,value:strin
           matrix[0]>0&&matrix[0]<matrix[3]*.7
         const pt=matrix&&p.FPDFTextObj_GetFontSize(obj,ptr)?m.HEAPF32[ptr/4]*Math.hypot(matrix[2],matrix[3]):undefined
         const ink=p.FPDFPageObj_GetFillColor(obj,ptr,ptr+4,ptr+8,ptr+12)?Array.from(m.HEAPU32.slice(ptr/4,ptr/4+3)):undefined
-        runs.push({index,text,...rect,compressed,pt,ink})
+        const length=p.FPDFFont_GetBaseFontName(p.FPDFTextObj_GetFont(obj),ptr,256)
+        const family=length&&length<=256?new TextDecoder().decode(m.HEAPU8.slice(ptr,ptr+length-1)):''
+        runs.push({index,text,...rect,compressed,pt,ink,family})
       }
     }
     p.FPDFText_ClosePage(layer);layer=0
@@ -112,9 +153,9 @@ export async function textPage(file:File,num:number,change?:{run:Run,value:strin
       const remove=q.rows.flatMap(row=>row.runs.map(r=>p.FPDFPage_GetObject(page,r.index)))
       const moves=layout.moves.flatMap(move=>move.row.runs.map(r=>({...move,obj:p.FPDFPage_GetObject(page,r.index)})))
       for(const line of layout.lines){
-        if(!line.text)continue
+        if(!line.text.trim())continue
         const obj=make()
-        put(obj,line.text)
+        put(obj,line.text.trimEnd())
         const [r,g,b]=q.color
         p.FPDFPageObj_SetFillColor(obj,r,g,b,255)
         p.FPDFPageObj_Transform(obj,1,0,0,1,(line.page?0:ox)+line.x,(line.page?q.height:oy)-line.baseline)
@@ -214,7 +255,7 @@ export async function textPage(file:File,num:number,change?:{run:Run,value:strin
   if(result&&layout){
     for(let i=0;i<=layout.added;i++){
       const check=await textPage(result,num+i)
-      if(layout.lines.some(l=>l.page===i&&l.text&&!check.runs.some(r=>r.text===l.text)))
+      if(layout.lines.some(l=>l.page===i&&l.text.trim()&&!check.runs.some(r=>r.text.trim()===l.text.trim())))
         throw Error('The embedded font lacks some characters. Select a replacement font to preview the paragraph.')
     }
   }

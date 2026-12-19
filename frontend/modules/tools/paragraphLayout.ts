@@ -9,7 +9,7 @@ export interface Paragraph {
   color:number[]; main:Run; text:string; scan:boolean
 }
 export type Shift={row:Row;page:number;dy:number}
-export type Plan={lines:{text:string;page:number;x:number;baseline:number}[];moves:Shift[];added:number}
+export type Plan={lines:{text:string;page:number;x:number;baseline:number;start:number}[];moves:Shift[];added:number}
 const mid=(a:number[])=>a.slice().sort((a,b)=>a-b)[Math.floor(a.length/2)]
 const overlaps=(a:Row,b:Row)=>Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>.32*Math.min(a.bottom-a.top,b.bottom-b.top)
 
@@ -141,18 +141,20 @@ export function plan(p:Paragraph,text:string,measure:(s:string)=>number,ascent:n
     if(++page>24)throw Error('Please split this edit into smaller paragraphs.')
     y=margin
   }
+  let offset=0
   const emit=(s:string)=>{
     if(y+p.size*1.07>limit())next()
     if(y+p.size*1.07>limit())throw Error('This text is taller than a page.')
-    lines.push({text:s,x,page,baseline:y+ascent})
+    lines.push({text:s,x,page,baseline:y+ascent,start:offset})
+    offset+=s.length
     y+=p.step;x=p.left
   }
   const fits=(s:string)=>measure(s)<=p.right-x-.25
-  if(text.trim())for(const para of text.split(/\r?\n/)){
+  if(text.length)for(const para of text.split('\n')){
     let line=''
-    for(const word of para.trim().split(/\s+/)){
-      const test=line?line+' '+word:word
-      if(fits(test)){line=test;continue}
+    for(const word of para.match(/\s+|\S+/gu)??[]){
+      const test=line+word
+      if(fits(test)||(/^\s+$/.test(word)&&word.length<3)){line=test;continue}
       if(line){emit(line);line=''}
       if(fits(word)){line=word;continue}
       for(const c of word){
@@ -164,6 +166,7 @@ export function plan(p:Paragraph,text:string,measure:(s:string)=>number,ascent:n
       }
     }
     emit(line)
+    offset++ // Explicit newline; soft wraps consume no extra character.
   }
   const moves:Shift[]=[]
   let previous=p.bottom

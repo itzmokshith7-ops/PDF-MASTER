@@ -72,15 +72,42 @@ def check_paragraphs(tab):
     buf=io.BytesIO()
     w.write(buf)
 
-    def edit(data,value):
+    def edit(data,value,keyboard=False):
         tab.goto(base+"/editor")
         upload(tab.locator(".studio-open input"),data)
-        tab.get_by_role("button",name="Paragraphs",exact=True).click()
         tab.locator(".paragraph-hit").first.wait_for(timeout=90000)
         tab.locator(".paragraph-hit").first.click()
         box=tab.get_by_label("Paragraph text")
         print("Detected:",box.input_value()[:130],flush=True)
-        box.fill(value)
+        if keyboard:
+            assert box.evaluate("el=>el===document.activeElement")
+            assert tab.locator(".paragraph-work fieldset").count()==0
+            def last_ink():
+                return tab.locator(".paper-sheet canvas").first.evaluate("""c=>{
+                  const ctx=c.getContext('2d'), w=Math.floor(c.width*.48),h=c.height
+                  const d=ctx.getImageData(0,0,w,h).data
+                  for(let i=d.length-4;i>=0;i-=4)if(d[i]<110)return Math.floor(i/4/w)/h
+                  return 0
+                }""")
+            start=last_ink()
+            original=box.input_value()
+            tab.keyboard.type("XY")
+            assert box.input_value().replace("XY","")==original
+            tab.keyboard.press("Backspace")
+            tab.keyboard.press("Backspace")
+            assert box.input_value()==original
+            tab.keyboard.press("Control+a")
+            tab.keyboard.insert_text(value)
+            tab.wait_for_function("()=>document.querySelector('.paragraph-work .export:enabled')")
+            down=last_ink()
+            tab.keyboard.press("Control+a")
+            tab.keyboard.press("Backspace")
+            up=last_ink()
+            print("Ink before / extended / deleted:",start,down,up,flush=True)
+            assert down>start+.03 and up<start-.01
+            tab.keyboard.insert_text(value)
+        else:
+            box.fill(value)
         tab.locator(".paragraph-work .export:enabled, .paragraph-work [role=alert]").first.wait_for(timeout=40000)
         if tab.locator(".paragraph-work [role=alert]").count():
             raise AssertionError(tab.locator(".paragraph-work [role=alert]").first.inner_text())
@@ -91,7 +118,7 @@ def check_paragraphs(tab):
         return PdfReader(dl.value.path())
 
     for n in (5,34):
-        pdf=edit(buf.getvalue(),"Improved wording stays readable throughout this document. "*n)
+        pdf=edit(buf.getvalue(),"Improved wording stays readable throughout this document. "*n,n==5)
         found={}
         def inspect(text,cm,tm,font,size):
             if text.strip():
@@ -110,6 +137,23 @@ def check_paragraphs(tab):
             assert len(pdf.pages)>2 and found["Following"][0][0]>0
         assert sum(page.extract_text().count("Improved") for page in pdf.pages)==n
     print("Native paragraph flow, adjacent column, continuation pages OK",flush=True)
+    tab.goto(base+"/editor")
+    upload(tab.locator(".studio-open input"),buf.getvalue())
+    tab.locator(".paragraph-hit").first.click()
+    tab.keyboard.press("Control+a")
+    tab.keyboard.insert_text("First paragraph updated.")
+    paper=tab.locator(".paper-sheet canvas").first
+    rect=paper.bounding_box()
+    paper.click(position={"x":rect["width"]*320/520,"y":rect["height"]*45/420})
+    tab.wait_for_function("""()=>document.querySelector('.paper-input')?.value.startsWith('Right column')""")
+    assert tab.get_by_label("Paragraph text").evaluate("el=>el===document.activeElement")
+    tab.keyboard.press("Control+a")
+    tab.keyboard.insert_text("Second paragraph updated.")
+    with tab.expect_download() as dl:
+        tab.get_by_role("button",name="Download PDF",exact=True).click()
+    result=PdfReader(dl.value.path()).pages[0].extract_text()
+    assert "First paragraph updated." in result and "Second paragraph updated." in result
+    print("Direct paragraph switching and download OK",flush=True)
     # Place a rule below the paragraph and verify that it forces a break.
     original=w.pages[0]["/Contents"].get_data()
     w.pages[0]["/Contents"].set_data(original+b"\nq 0 0 0 rg 28 289 215 3 re f Q")
@@ -126,7 +170,7 @@ def check_paragraphs(tab):
         pen.text((70,y),line,font=face,fill=(25,50,125))
     scan=io.BytesIO()
     image.save(scan,"PDF",resolution=144,quality=98)
-    pdf=edit(scan.getvalue(),"Changes in this scanned paragraph should move everything below it. "*4)
+    pdf=edit(scan.getvalue(),"Changes in this scanned paragraph should move everything below it. "*4,True)
     assert pdf.pages[0].extract_text().count("Changes")==4
     pixels=pdf.pages[0].images[0].image.convert("L")
     k=pixels.height/1600
@@ -147,6 +191,7 @@ with sync_playwright() as pw:
     assert tab.locator(".tool-group .home-card").count()==105
     tab.goto(base+"/editor")
     upload(tab.locator(".studio-open input"),a)
+    tab.get_by_role("button",name="Words",exact=True).click()
     tab.locator(".text-hit").first.click()
     tab.get_by_label("Edit existing text",exact=True).fill("REWRITTEN")
     tab.get_by_label("Edit existing text",exact=True).press("Enter")
@@ -188,6 +233,7 @@ with sync_playwright() as pw:
     print("Native wrap OK",flush=True)
     tab.goto(base+"/editor")
     upload(tab.locator(".studio-open input"),sample("COMPRESSED",.14))
+    tab.get_by_role("button",name="Words",exact=True).click()
     hit=tab.locator("[title=COMPRESSED]").first
     initial=hit.bounding_box()["width"]
     hit.click()
@@ -205,6 +251,7 @@ with sync_playwright() as pw:
     image.save(buffer,format="PDF",resolution=144,quality=98)
     tab.goto(base+"/editor")
     upload(tab.locator(".studio-open input"),buffer.getvalue())
+    tab.get_by_role("button",name="Words",exact=True).click()
     tab.locator(".scan-hit, [role=alert]").first.wait_for(timeout=90000)
     if tab.locator("[role=alert]").count():
         raise AssertionError(tab.locator("[role=alert]").first.inner_text())
