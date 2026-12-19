@@ -1,0 +1,19 @@
+{
+  "id": "duplex",
+  "name": "Rebuild duplex scan",
+  "description": "Pair forward fronts with reverse-order backs from a single scan.",
+  "category": "organize",
+  "engine": "advanced",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 100,
+    "maxOutputs": 1
+  }
+}

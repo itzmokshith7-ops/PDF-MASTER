@@ -1,0 +1,19 @@
+{
+  "id": "check-field",
+  "name": "Add checkbox",
+  "description": "Insert a named interactive checkbox.",
+  "category": "forms",
+  "engine": "advanced",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 100,
+    "maxOutputs": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "duplicates",
+  "name": "Find duplicate pages",
+  "description": "Compare rendered thumbnails and list matching page groups.",
+  "category": "documents",
+  "engine": "advanced",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 100,
+    "maxOutputs": 1
+  }
+}

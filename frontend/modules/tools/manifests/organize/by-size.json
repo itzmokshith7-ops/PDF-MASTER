@@ -1,0 +1,19 @@
+{
+  "id": "by-size",
+  "name": "Group by page size",
+  "description": "Split a mixed document into files by sheet dimensions.",
+  "category": "organize",
+  "engine": "advanced",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 100,
+    "maxOutputs": 1
+  }
+}

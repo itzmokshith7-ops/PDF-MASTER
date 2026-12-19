@@ -1,0 +1,19 @@
+{
+  "id": "field-report",
+  "name": "Inspect form fields",
+  "description": "Export names, types, values and flags as a field dictionary.",
+  "category": "forms",
+  "engine": "advanced",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 100,
+    "maxOutputs": 1
+  }
+}

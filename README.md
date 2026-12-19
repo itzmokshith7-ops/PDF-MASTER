@@ -2,7 +2,7 @@
 
 # PDF MASTER · M12 release candidate
 
-This ZIP contains the source, Windows startup scripts, test fixtures, automation checks and the optional HTTPS deployment. The local installation has 50 tools across ten active modules. The browser-only deployment offers 45 tools.
+This ZIP contains the source, Windows startup scripts, test fixtures, automation checks and the optional HTTPS deployment. The local installation has 110 tools. The browser-only deployment offers 105 tools.
 
 ## Run on Windows without Docker
 

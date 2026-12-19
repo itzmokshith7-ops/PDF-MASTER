@@ -56,3 +56,6 @@
 .batch-report li { display:grid; gap:4px; padding:10px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
 .batch-report span { color:var(--muted); font-size:.86rem; }
 .result-bar label,.result-bar strong { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+.tool-filter{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-block:16px;font-size:14px}
+.tool-filter select,.tool-filter button{padding:9px 12px;border:1px solid #8484af66;border-radius:9px;color:inherit;background:#8585be12;cursor:pointer}
+.tool-filter option{color:#171b2c;background:white}

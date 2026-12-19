@@ -1,0 +1,19 @@
+{
+  "id": "header-footer",
+  "name": "Headers and footers",
+  "description": "Add running labels with page and total placeholders.",
+  "category": "edit",
+  "engine": "advanced",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 100,
+    "maxOutputs": 1
+  }
+}

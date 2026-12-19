@@ -1,0 +1,19 @@
+{
+  "id": "diff-fields",
+  "name": "Compare form responses",
+  "description": "List added, removed or changed form values.",
+  "category": "compare",
+  "engine": "advanced",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 2,
+    "maxFiles": 2
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 100,
+    "maxOutputs": 1
+  }
+}

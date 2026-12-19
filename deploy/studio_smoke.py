@@ -29,6 +29,8 @@ with sync_playwright() as pw:
     tab.on("pageerror", lambda e: print(e))
     for name in "studio sign crop gray grid booklet resize mono flatten redact".split():
         tab.goto(base + ("/editor" if name == "studio" else "/tools/" + name))
+        if name == "studio":
+            tab.get_by_text("Draw & annotate", exact=True).click()
         tab.locator(".studio-open input").set_input_files(
             {"name": "generated.pdf", "mimeType": "application/pdf", "buffer": buf.getvalue()})
         canvas = tab.locator(".studio canvas")

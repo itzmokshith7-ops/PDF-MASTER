@@ -1,0 +1,19 @@
+{
+  "id": "diff-layout",
+  "name": "Compare page geometry",
+  "description": "Report changes to page dimensions, crop boxes and rotation.",
+  "category": "compare",
+  "engine": "advanced",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 2,
+    "maxFiles": 2
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 100,
+    "maxOutputs": 1
+  }
+}

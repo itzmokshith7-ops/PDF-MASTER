@@ -36,7 +36,7 @@ def request(path, status=200, method="GET"):
 
 
 assert json.loads(request("/api/v1/health"))["status"] == "ok"
-assert len(json.loads(request("/api/v1/tools"))) == 45
+assert len(json.loads(request("/api/v1/tools"))) == 105
 request("/api/v1/ai/status",404)
 request("/api/v1/ai/jobs",405,"POST")
 request("/assets/missing.js",404)
@@ -49,7 +49,7 @@ with sync_playwright() as pw:
     assert response.headers["x-content-type-options"] == "nosniff"
     assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
     assert page.evaluate("crossOriginIsolated")
-    expect(page.locator(".tool-group .home-card")).to_have_count(45)
+    expect(page.locator(".tool-group .home-card")).to_have_count(105)
     page.goto(base+"/workflows")
     page.locator("input[type=file]").set_input_files(root/"tests/fixtures/invoice-scan.pdf")
     page.get_by_label("Next operation").select_option("searchable-pdf")

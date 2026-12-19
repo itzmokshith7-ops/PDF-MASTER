@@ -1,0 +1,19 @@
+{
+  "id": "table-csv",
+  "name": "Table to CSV",
+  "description": "Group positioned text into rows and columns using a gap threshold.",
+  "category": "convert",
+  "engine": "advanced",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 100,
+    "maxOutputs": 1
+  }
+}

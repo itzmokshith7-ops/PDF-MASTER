@@ -1,0 +1,19 @@
+{
+  "id": "strip-files",
+  "name": "Detach embedded files",
+  "description": "Unlink document attachments and file annotations.",
+  "category": "security",
+  "engine": "advanced",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 100,
+    "maxOutputs": 1
+  }
+}

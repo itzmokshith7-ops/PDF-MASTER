@@ -1,0 +1,19 @@
+{
+  "id": "comments",
+  "name": "Export comments",
+  "description": "Collect annotation notes, authors and page numbers.",
+  "category": "documents",
+  "engine": "advanced",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 100,
+    "maxOutputs": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "dedupe-pages",
+  "name": "Remove duplicate pages",
+  "description": "Keep the first instance of each matching rendered page.",
+  "category": "organize",
+  "engine": "advanced",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 100,
+    "maxOutputs": 1
+  }
+}

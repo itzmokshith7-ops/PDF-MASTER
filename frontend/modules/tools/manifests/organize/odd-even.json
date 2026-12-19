@@ -1,0 +1,19 @@
+{
+  "id": "odd-even",
+  "name": "Separate odd and even pages",
+  "description": "Create two PDFs for manual duplex printing.",
+  "category": "organize",
+  "engine": "advanced",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 100,
+    "maxOutputs": 1
+  }
+}

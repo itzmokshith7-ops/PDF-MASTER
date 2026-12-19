@@ -1,0 +1,19 @@
+{
+  "id": "text-pdf",
+  "name": "Text to PDF",
+  "description": "Typeset plain text into a paginated PDF.",
+  "category": "convert",
+  "engine": "advanced",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 0,
+    "maxFiles": 0
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 100,
+    "maxOutputs": 1
+  }
+}

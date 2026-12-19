@@ -1,0 +1,19 @@
+{
+  "id": "strip-comments",
+  "name": "Remove comments",
+  "description": "Remove review markup while keeping form widgets and links.",
+  "category": "security",
+  "engine": "advanced",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 100,
+    "maxOutputs": 1
+  }
+}

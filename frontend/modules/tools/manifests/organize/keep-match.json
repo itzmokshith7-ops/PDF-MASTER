@@ -1,0 +1,19 @@
+{
+  "id": "keep-match",
+  "name": "Extract matching pages",
+  "description": "Collect pages containing a search phrase.",
+  "category": "organize",
+  "engine": "advanced",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 100,
+    "maxOutputs": 1
+  }
+}

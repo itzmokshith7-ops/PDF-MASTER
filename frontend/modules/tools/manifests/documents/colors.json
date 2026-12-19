@@ -1,0 +1,19 @@
+{
+  "id": "colors",
+  "name": "Page color analysis",
+  "description": "Estimate color, grayscale and blank pixel coverage.",
+  "category": "documents",
+  "engine": "advanced",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 100,
+    "maxOutputs": 1
+  }
+}

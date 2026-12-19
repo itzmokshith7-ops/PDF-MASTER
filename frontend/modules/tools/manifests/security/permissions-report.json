@@ -1,0 +1,19 @@
+{
+  "id": "permissions-report",
+  "name": "Inspect permissions",
+  "description": "Read PDF permission flags and encryption restrictions reported by the viewer.",
+  "category": "security",
+  "engine": "advanced",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 100,
+    "maxOutputs": 1
+  }
+}

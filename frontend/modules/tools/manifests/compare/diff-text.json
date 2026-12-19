@@ -1,0 +1,19 @@
+{
+  "id": "diff-text",
+  "name": "Compare extracted text",
+  "description": "Review changed lines side by side by page.",
+  "category": "compare",
+  "engine": "advanced",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 2,
+    "maxFiles": 2
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 100,
+    "maxOutputs": 1
+  }
+}

@@ -1,7 +1,7 @@
 {
   "id": "studio",
   "name": "Edit PDF",
-  "description": "Add or replace visible text, draw, highlight and place images.",
+  "description": "Click existing text to edit it directly, or draw, highlight and place images.",
   "category": "edit",
   "engine": "pdf-lib",
   "location": "browser",

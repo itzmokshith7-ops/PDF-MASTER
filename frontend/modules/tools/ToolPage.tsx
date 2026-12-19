@@ -1,3 +1,5 @@
+import {lazy,Suspense} from 'react'
+const Advanced=lazy(()=>import('./Advanced'))
 import { Studio } from './Studio'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -190,6 +192,7 @@ function Workspace({ tool: initial }: { tool: Tool }) {
 export default function ToolPage({ workflow = false, batch = false, editor = false, ai = false }: { workflow?: boolean; batch?: boolean; editor?: boolean; ai?: boolean }) {
   const { id = '' } = useParams()
   const tool = toolById.get(workflow ? 'workflows' : batch ? 'batch-rotate' : editor ? 'studio' : ai ? 'ai-chat' : id)
+  if (tool?.engine==='advanced') return <Suspense fallback={<p>Opening tool…</p>}><Advanced key={tool.id} tool={tool}/></Suspense>
   if (tool && tool.category === 'edit' && !tool.options.length) return <Studio tool={tool} />
   if (!tool) return <section className="directory"><h1>Tool not found</h1><Link to="/tools">Return to all tools</Link></section>
   return <Workspace key={tool.id} tool={tool} />

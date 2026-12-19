@@ -128,7 +128,7 @@ class ToolTests(ToolCase):
         page = self.page
         page.set_viewport_size({"width":320,"height":700})
         page.goto(URL + "/tools")
-        expect(page.locator(".tool-group .home-card")).to_have_count(50)
+        expect(page.locator(".tool-group .home-card")).to_have_count(110)
         page.get_by_role("searchbox").fill("watermark")
         expect(page.locator(".tool-group .home-card")).to_have_count(2)
         expect(page.locator('a[href="/tools/batch-watermark"]')).to_be_visible()
