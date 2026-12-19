@@ -1,0 +1,19 @@
+{
+  "id": "gray",
+  "name": "Grayscale PDF",
+  "description": "Convert color pages to shades of gray for printing.",
+  "category": "edit",
+  "engine": "pdf-lib",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 100,
+    "maxOutputs": 1
+  }
+}

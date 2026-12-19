@@ -1,0 +1,14 @@
+.studio-open,.studio fieldset{display:grid;gap:14px;padding:20px;border:1px solid #8585be55;border-radius:16px;min-width:0}
+.studio-open{margin:32px auto;text-align:center;justify-items:center;border:2px dashed #8475eb;padding:48px 12px}
+.studio-grid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
+.studio-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0;overflow-wrap:anywhere}
+.studio button,.studio input,.studio select{max-width:100%;min-width:0;font:inherit;color:inherit;border-radius:9px;padding:8px;background:#8585be12;border:1px solid #8585be66}
+.studio button{cursor:pointer;font-size:14px}
+.studio button:hover,.studio button[aria-pressed=true],.studio .export{background:#5541cc;color:white}
+.studio button:disabled{opacity:.45;cursor:default}
+.studio input[type=color]{padding:1px;vertical-align:middle}
+.studio input[type=range]{width:100%;accent-color:#6756db}
+.studio canvas{width:100%;box-shadow:0 4px 24px #131a3933}
+.studio fieldset{position:sticky;top:80px;font-size:14px}
+.studio fieldset p{margin:0;line-height:1.45}
+@media(max-width:800px){.studio-grid{grid-template-columns:1fr}.studio fieldset{position:static}}

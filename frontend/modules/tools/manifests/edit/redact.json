@@ -1,0 +1,19 @@
+{
+  "id": "redact",
+  "name": "Redact PDF",
+  "description": "Drag over sensitive content and rebuild the file from visible pixels.",
+  "category": "edit",
+  "engine": "pdf-lib",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 100,
+    "maxOutputs": 1
+  }
+}

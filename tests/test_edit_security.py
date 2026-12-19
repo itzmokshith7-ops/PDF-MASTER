@@ -87,7 +87,7 @@ class EditSecurityTests(ToolCase):
         target.rotate(90)
         buf = BytesIO()
         writer.write(buf)
-        self.page.goto(URL + "/editor")
+        self.page.goto(URL + "/tools/annotate")
         self.page.locator('input[type=file]').set_input_files({"name":"rotated.pdf","mimeType":"application/pdf","buffer":buf.getvalue()})
         self.page.get_by_label("Editor page").select_option("2")
         layer = self.page.locator(".mark-layer")

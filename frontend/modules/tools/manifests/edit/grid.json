@@ -1,0 +1,19 @@
+{
+  "id": "grid",
+  "name": "Multiple pages per sheet",
+  "description": "Print two or four pages on each landscape A4 sheet.",
+  "category": "edit",
+  "engine": "pdf-lib",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 100,
+    "maxOutputs": 1
+  }
+}

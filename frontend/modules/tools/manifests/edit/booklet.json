@@ -1,0 +1,19 @@
+{
+  "id": "booklet",
+  "name": "Make a booklet",
+  "description": "Arrange pages for double-sided printing and folding.",
+  "category": "edit",
+  "engine": "pdf-lib",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 100,
+    "maxOutputs": 1
+  }
+}

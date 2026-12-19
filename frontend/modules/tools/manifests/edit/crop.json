@@ -1,0 +1,19 @@
+{
+  "id": "crop",
+  "name": "Crop PDF",
+  "description": "Select a page area to keep across all pages.",
+  "category": "edit",
+  "engine": "pdf-lib",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 100,
+    "maxOutputs": 1
+  }
+}

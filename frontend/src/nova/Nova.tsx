@@ -42,6 +42,6 @@ export function CommandPalette({open,onClose}:{open:boolean;onClose:()=>void}) {
 }
 
 export function NovaLaunchStrip(){
-  const quick=['merge','compress','office-to-pdf','annotate'].map(id=>tools.find(t=>t.id===id)).filter(t=>t!==undefined)
+  const quick=['merge','compress','office-to-pdf','studio'].map(id=>tools.find(t=>t.id===id)).filter(t=>t!==undefined)
   return <section className="nova-quick" aria-label="Quick actions"><div className="nova-section-label"><Zap size={15}/> QUICK LAUNCH <span>Go straight to work</span></div><div className="nova-quick-grid">{quick.map(t=><Link key={t.id} to={'/tools/'+t.id}><ModuleIcon id={t.category}/><span><strong>{t.name}</strong><small>Open tool</small></span><ArrowUpRight size={16}/></Link>)}<Link to="/workflows"><ModuleIcon id="automation"/><span><strong>Workflows</strong><small>Build a sequence</small></span><ArrowUpRight size={16}/></Link></div></section>
 }
