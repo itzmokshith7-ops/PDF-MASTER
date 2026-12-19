@@ -10,8 +10,50 @@ export interface Paragraph {
 }
 export type Shift={row:Row;page:number;dy:number}
 export type Plan={lines:{text:string;page:number;x:number;baseline:number;start:number}[];moves:Shift[];added:number}
+// PDFium marks discretionary hyphens at physical line breaks with U+0002.
+// Preserve the word across a rewrap instead of writing a control glyph.
+export function rowText(row:Row){
+  return row.text.replace(/[\u0002\u00ad]/g,'').trim()
+}
+export function joinRows(rows:Row[]){
+  return rows.map((row,i)=>rowText(row)+(i<rows.length-1&&!/[\u0002\u00ad]\s*$/.test(row.text)?' ':'')).join('')
+}
 const mid=(a:number[])=>a.slice().sort((a,b)=>a-b)[Math.floor(a.length/2)]
 const overlaps=(a:Row,b:Row)=>Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>.32*Math.min(a.bottom-a.top,b.bottom-b.top)
+
+export function previewFace(name:string){
+  const family=/times|nimbusrom|garamond|georgia|cambria|baskerville/i.test(name)?'"Times New Roman",serif':
+    /courier|mono|consolas/i.test(name)?'"Courier New",monospace':'Arial,sans-serif'
+  return (/italic|ital|oblique/i.test(name)?'italic ':'')+(/bold|black|semibold|nimbusrom.*medi/i.test(name)?'bold ':'')+'100px '+family
+}
+
+// Subset Type 1 fonts often encode word gaps as TJ offsets and have no
+// printable space glyph. Use the corresponding standard PDF face in that case.
+export function compatibleFace(name:string){
+  const style=previewFace(name)
+  const serif=style.includes('Times')
+  const base=serif?'Times':style.includes('Courier')?'Courier':'Helvetica'
+  const suffix=(style.includes('bold')?'Bold':'')+(style.includes('italic')?serif?'Italic':'Oblique':'')
+  return base+(suffix?'-'+suffix:serif?'-Roman':'')
+}
+
+// Use the wider of browser ink and PDF glyphs for both preview and export.
+// Subset fonts may report zero-width spaces or missing character advances.
+export function pageMeasure(p:Paragraph,font:string,pdf:(s:string)=>number){
+  const ctx=document.createElement('canvas').getContext('2d')!
+  const face=previewFace(font==='Original'?p.main.scan?.font??p.main.family??'Helvetica':font)
+  ctx.font=face
+  const cache=new Map<string,number>()
+  return (s:string)=>{
+    if(!cache.has(s)){
+      if(cache.size>3500)cache.clear()
+      const m=ctx.measureText(s)
+      const ink=Math.max(m.width,m.actualBoundingBoxRight+Math.max(0,m.actualBoundingBoxLeft))*p.size/100
+      cache.set(s,Math.max(ink,pdf(s)))
+    }
+    return cache.get(s)!
+  }
+}
 
 export function paragraphs(runs:Run[],width:number,height:number,pixels:number){
   // Group by baseline, then split at large horizontal gaps (column gutters).
@@ -19,7 +61,11 @@ export function paragraphs(runs:Run[],width:number,height:number,pixels:number){
     top:r.y*height/100,bottom:(r.y+r.h)*height/100,text:r.text})).sort((a,b)=>a.top-b.top)
   const bands:Row[][]=[]
   for(const item of items){
-    const band=bands.slice(-4).reverse().find(b=>overlaps(b[0],item))
+    const band=bands.slice(-4).reverse().find(b=>{
+      const a=b[0]
+      if(a.runs[0].scan&&item.runs[0].scan&&a.runs[0].scan.line===item.runs[0].scan.line)return true
+      return overlaps(a,item)&&Math.abs(a.top+a.bottom-item.top-item.bottom)<.83*Math.max(a.bottom-a.top,item.bottom-item.top)
+    })
     if(band)band.push(item)
     else bands.push([item])
   }
@@ -28,7 +74,15 @@ export function paragraphs(runs:Run[],width:number,height:number,pixels:number){
     let row:Row|undefined
     for(const item of band.sort((a,b)=>a.left-b.left)){
       const h=Math.max(item.bottom-item.top,4)
-      if(!row||item.left-row.right>h*1.55){
+      // Newspaper columns often have different leading. A gap must be
+      // compared with the smaller run, not the height of the other column.
+      const gap=row?item.left-row.right:Infinity
+      const unit=row?Math.max(.75*h,Math.min(h,row.bottom-row.top)):h
+      const scanLine=item.runs[0].scan?.line
+      const sameLine=scanLine!==undefined&&row?.runs.at(-1)?.scan?.line===scanLine
+      const nextColumn=gap>unit*.53&&items.some(other=>other!==item&&
+        Math.abs(other.left-item.left)<unit*.24&&Math.abs(other.top-item.top)<h*6&&Math.abs(other.top-item.top)>h*.6)
+      if(!row||(sameLine?gap>Math.max(h,row.bottom-row.top)*1.2:gap>unit*.94||nextColumn)){
         row=item;rows.push(row);continue
       }
       const space=item.left-row.right>.14*h&&!/\s$/.test(row.text)&&!/^\s/.test(item.text)
@@ -49,9 +103,14 @@ export function paragraphs(runs:Run[],width:number,height:number,pixels:number){
     let right=width-Math.min(width*.06,left)
     // Clamp to the next column even when this particular line ends early.
     for(const b of rows){
-      if(b.left>seed.right&&b.left<right+h*.7&&aligned.some(a=>b.left>a.right&&overlaps(a,b)))
-        right=Math.min(right,b.left-h*.7)
+      if(b.left>seed.right&&b.left<right+h*.6&&aligned.some(a=>b.left>a.right&&overlaps(a,b)))
+        right=Math.min(right,b.left-Math.min(h*.6,(b.left-seed.right)*.5))
     }
+    // Keep the full gutter of a justified column. Repeated flush endings are
+    // stronger evidence for the margin than the start of the adjacent column.
+    const ends=aligned.map(a=>a.right).filter(x=>x<=right&&x>=right-2.4*h)
+    const flush=ends.filter(x=>ends.filter(y=>Math.abs(x-y)<1.25).length>=3)
+    if(flush.length)right=Math.max(...flush)
     right=Math.min(width,Math.max(seed.right,right))
     let stop=height
     const lane:Row[]=[]
@@ -84,7 +143,7 @@ export function paragraphs(runs:Run[],width:number,height:number,pixels:number){
     result.push({rows:group,following:lane.slice(group.length-1),left:flowLeft,right,top:seed.top,
       bottom:end.bottom,width,height,stop,step,first:seed.left,size,
       color:main.scan?.ink??main.ink??[0,0,0],main,scan,
-      text:group.map(r=>r.text.trim()).join(' ')})
+      text:joinRows(group)})
   }
   return result
 }
@@ -149,7 +208,7 @@ export function plan(p:Paragraph,text:string,measure:(s:string)=>number,ascent:n
     offset+=s.length
     y+=p.step;x=p.left
   }
-  const fits=(s:string)=>measure(s)<=p.right-x-.25
+  const fits=(s:string)=>measure(s)<=p.right-x-Math.max(.6,p.size*.09)
   if(text.length)for(const para of text.split('\n')){
     let line=''
     for(const word of para.match(/\s+|\S+/gu)??[]){

@@ -1,7 +1,7 @@
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {PDFDocument} from 'pdf-lib'
 import {nativeMetrics,textPage} from './nativeText'
-import {plan,type Paragraph,type Plan} from './paragraphLayout'
+import {plan,previewFace,pageMeasure,compatibleFace,joinRows,rowText,type Paragraph,type Plan} from './paragraphLayout'
 import {scanParagraph} from './paragraphScan'
 
 export type PagePoint={x:number;y:number;sheet:number}
@@ -10,13 +10,8 @@ type Metrics={measure:(s:string)=>number;ascent:number;close:()=>void}
 type Line=Plan['lines'][number]
 type Cursor={start:number;end:number;head:number}
 
-function faceName(name:string){
-  const family=/times|garamond|georgia|cambria|baskerville/i.test(name)?'"Times New Roman",serif':
-    /courier|mono|consolas/i.test(name)?'"Courier New",monospace':'Arial,sans-serif'
-  return (/italic|oblique/i.test(name)?'italic ':'')+(/bold|black|semibold/i.test(name)?'bold ':'')+'100px '+family
-}
 async function getMetrics(file:File,page:number,q:Paragraph,font:string):Promise<Metrics>{
-  if(!q.scan)return nativeMetrics(file,page,q,font)
+  if(!q.scan&&font==='Original')return nativeMetrics(file,page,q,font)
   const doc=await PDFDocument.create()
   const face=await doc.embedFont(font==='Original'?q.main.scan?.font??'Helvetica':font)
   return {measure:s=>face.widthOfTextAtSize(s,q.size),ascent:q.size*.76,close:()=>{}}
@@ -24,9 +19,9 @@ async function getMetrics(file:File,page:number,q:Paragraph,font:string):Promise
 function originalLayout(p:Paragraph):Plan{
   let start=0
   const lines=p.rows.map(r=>{
-    const text=r.text.trim()
+    const text=rowText(r)
     const line={text,start,x:r.left,baseline:r.bottom,page:0}
-    start+=text.length+1
+    start+=text.length+(/[\u0002\u00ad]\s*$/.test(r.text)?0:1)
     return line
   })
   return {lines,moves:[],added:0}
@@ -40,7 +35,9 @@ function lineAt(lines:Line[],offset:number){
 export function ParagraphDesk({file,page,source,paragraph:p,groups,cancel,commit,at}:Props){
   const [count,include]=useState(p.rows.length)
   const [draft,type]=useState(p.text)
-  const [font,choose]=useState('Original')
+  const [requested,choose]=useState('Original')
+  const match=!p.scan&&p.main.family&&/NimbusRom|NimbusSan|NimbusMon/i.test(p.main.family)?compatibleFace(p.main.family):undefined
+  const font=requested==='Original'&&match?match:requested
   const [error,fail]=useState('')
   const [saving,save]=useState(false)
   const [metrics,setMetrics]=useState<Metrics>()
@@ -53,9 +50,9 @@ export function ParagraphDesk({file,page,source,paragraph:p,groups,cancel,commit
   const initialized=useRef(false)
   const rows=useMemo(()=>[...p.rows,...p.following],[p])
   const range=useMemo(()=>({...p,rows:rows.slice(0,count),following:rows.slice(count),bottom:rows[count-1].bottom}),[p,count,rows])
-  const original=range.rows.map(r=>r.text.trim()).join(' ')
-  const unchanged=original===draft&&font==='Original'
-  const family=faceName(font==='Original'?p.main.scan?.font??p.main.family??'Helvetica':font)
+  const original=joinRows(range.rows)
+  const unchanged=original===draft&&requested==='Original'
+  const family=previewFace(font==='Original'?p.main.scan?.font??p.main.family??'Helvetica':font)
   const pen=useMemo(()=>{
     const ctx=document.createElement('canvas').getContext('2d')!
     ctx.font=family
@@ -67,15 +64,8 @@ export function ParagraphDesk({file,page,source,paragraph:p,groups,cancel,commit
     getMetrics(file,page,p,font).then(m=>{
       if(!active){m.close();return}
       resource=m
-      const widths=new Map<string,number>()
       const ascent=p.scan&&p.main.scan?Math.min(p.size*.91,Math.max(.62*p.size,p.main.scan.baseline*p.height/source.height-p.main.y*p.height/100)):m.ascent
-      setMetrics({close:m.close,ascent,measure:s=>{
-        if(!widths.has(s)){
-          if(widths.size>3500)widths.clear()
-          widths.set(s,m.measure(s))
-        }
-        return widths.get(s)!
-      }})
+      setMetrics({close:m.close,ascent,measure:pageMeasure(p,font,m.measure)})
     }).catch(e=>{if(active)fail(String(e))})
     return ()=>{active=false;resource?.close()}
   },[file,page,p,font,source])
@@ -195,7 +185,7 @@ export function ParagraphDesk({file,page,source,paragraph:p,groups,cancel,commit
     }catch(e){fail(e instanceof Error?e.message:String(e));save(false)}
   }
   function adjust(n:number){
-    const next=rows.slice(0,n).map(r=>r.text.trim()).join(' ')
+    const next=joinRows(rows.slice(0,n))
     include(n);type(next)
     requestAnimationFrame(()=>{if(input.current)select(next.length)})
   }
@@ -203,8 +193,8 @@ export function ParagraphDesk({file,page,source,paragraph:p,groups,cancel,commit
     <div className="paper-bar">
       <div className="paper-actions">
         <strong>Page {page+line.page}</strong>
-        <select aria-label="Paragraph font" disabled={saving} value={font} onChange={e=>{fail('');choose(e.target.value);input.current?.focus({preventScroll:true})}}>
-          <option value="Original">{p.main.scan?.font??'Original font'}</option>
+        <select aria-label="Paragraph font" disabled={saving} value={requested} onChange={e=>{fail('');choose(e.target.value);input.current?.focus({preventScroll:true})}}>
+          <option value="Original">{match?'Match · '+match:p.main.scan?.font??'Original font'}</option>
           {['Helvetica','Times-Roman','Courier','Helvetica-Bold','Times-Bold','Times-Italic'].map(f=><option key={f}>{f}</option>)}
         </select>
         <span><span className="ink-dot" style={{background:'rgb('+p.color.join(',')+')'}}/> {+p.size.toFixed(1)} pt</span>

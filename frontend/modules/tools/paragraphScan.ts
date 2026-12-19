@@ -1,6 +1,6 @@
 import {PDFName,rgb} from 'pdf-lib'
 import {readPdf,outputPdf} from './engines/documents'
-import {plan,type Paragraph,type Row} from './paragraphLayout'
+import {plan,pageMeasure,type Paragraph,type Row} from './paragraphLayout'
 
 // Move the original scanned pixels of untouched lines. Only the selected
 // paragraph is typeset from OCR; neighboring columns never pass through OCR text.
@@ -13,7 +13,7 @@ export async function scanParagraph(file:File,num:number,c:HTMLCanvasElement,q:P
   const face=await doc.embedFont(font==='Original'?q.main.scan?.font??'Helvetica':font)
   const style=q.main.scan
   const ascent=style?Math.min(q.size*.91,Math.max(.62*q.size,style.baseline/sy-q.main.y*height/100)):q.size*.76
-  const layout=plan(q,value,s=>face.widthOfTextAtSize(s,q.size),ascent)
+  const layout=plan(q,value,pageMeasure(q,font,s=>face.widthOfTextAtSize(s,q.size)),ascent)
   const paper=style?.paper??[255,255,255]
   const [r,g,b]=q.color
   const sheets=[source]

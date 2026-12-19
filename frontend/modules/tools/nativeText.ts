@@ -1,9 +1,10 @@
 import {init} from '@embedpdf/pdfium'
+import {PDFDocument,rgb} from 'pdf-lib'
 import wasm from '@embedpdf/pdfium/pdfium.wasm?url'
 
 import {wrap,overflow,type Space} from './textLayout'
 import type {ScanStyle} from './scanText'
-import {plan,type Paragraph,type Plan} from './paragraphLayout'
+import {plan,pageMeasure,compatibleFace,type Paragraph,type Plan} from './paragraphLayout'
 export type Run={index:number,text:string,x:number,y:number,w:number,h:number,scan?:ScanStyle,compressed?:boolean,pt?:number,ink?:number[],family?:string}
 async function boot(){
   const res=await fetch(wasm)
@@ -54,7 +55,8 @@ export async function nativeMetrics(file:File,num:number,q:Paragraph,font:string
 }
 
 export async function textPage(file:File,num:number,change?:{run:Run,value:string,font:string,space:Space},
-  flow?:{paragraph:Paragraph,value:string,font:string}){
+  flow?:{paragraph:Paragraph,value:string,font:string}):Promise<{runs:Run[];result?:File;layout?:Plan}>{
+  const replacement=flow&&flow.font!=='Original'?await (await PDFDocument.create()).embedFont(flow.font):undefined
   const p=await(instance??=boot())
   const bytes=new Uint8Array(await file.arrayBuffer())
   // The package declarations omit the Emscripten heap views exposed at runtime.
@@ -130,15 +132,19 @@ export async function textPage(file:File,num:number,change?:{run:Run,value:strin
           throw Error('This font cannot encode your text. Choose another font.')
         return m.HEAPF32.slice(ptr/4,ptr/4+4)
       }
+      if(replacement){
+        layout=plan(q,value,pageMeasure(q,font,s=>replacement.widthOfTextAtSize(s,q.size)),q.size*.76)
+      }else{
       const probe=make()
       try{
         const ascent=Math.max(q.size*.65,Math.min(q.size*.86,put(probe,q.main.text)[3]))
-        layout=plan(q,value,s=>{
+        layout=plan(q,value,pageMeasure(q,font,s=>{
           if(!s)return 0
           const bounds=put(probe,s)
           return bounds[2]-Math.min(0,bounds[0])
-        },ascent)
+        }),ascent)
       }finally{p.FPDFPageObj_Destroy(probe)}
+      }
       // Map the visible crop origin into the original page coordinate system.
       p.FPDF_DeviceToPage(page,0,0,10000,10000,0,0,0,ptr,ptr+8)
       const ox=m.HEAPF64[ptr/8],oy=m.HEAPF64[ptr/8+1]
@@ -152,7 +158,7 @@ export async function textPage(file:File,num:number,change?:{run:Run,value:strin
       // keeps its embedded fonts, colors, kerning and graphics state.
       const remove=q.rows.flatMap(row=>row.runs.map(r=>p.FPDFPage_GetObject(page,r.index)))
       const moves=layout.moves.flatMap(move=>move.row.runs.map(r=>({...move,obj:p.FPDFPage_GetObject(page,r.index)})))
-      for(const line of layout.lines){
+      if(!replacement)for(const line of layout.lines){
         if(!line.text.trim())continue
         const obj=make()
         put(obj,line.text.trimEnd())
@@ -252,11 +258,27 @@ export async function textPage(file:File,num:number,change?:{run:Run,value:strin
     const check=await textPage(result,num)
     if(!expected.every(s=>check.runs.some(r=>r.text===s)))throw Error('The font could not reproduce this text. Try Helvetica or another font.')
   }
+  if(result&&layout&&replacement&&flow){
+    const q=flow.paragraph
+    const edited=await PDFDocument.load(await result.arrayBuffer(),{updateMetadata:false})
+    const face=await edited.embedFont(flow.font)
+    const [r,g,b]=q.color
+    for(const line of layout.lines){
+      const s=line.text.trimEnd()
+      if(!s)continue
+      const target=edited.getPage(num-1+line.page)
+      const box=target.getCropBox()
+      target.drawText(s,{x:box.x+line.x,y:box.y+box.height-line.baseline,size:q.size,font:face,color:rgb(r/255,g/255,b/255)})
+    }
+    result=new File([new Uint8Array(await edited.save({updateFieldAppearances:false}))],'edited.pdf',{type:'application/pdf'})
+  }
   if(result&&layout){
     for(let i=0;i<=layout.added;i++){
       const check=await textPage(result,num+i)
-      if(layout.lines.some(l=>l.page===i&&l.text.trim()&&!check.runs.some(r=>r.text.trim()===l.text.trim())))
+      if(layout.lines.some(l=>l.page===i&&l.text.trim()&&!check.runs.some(r=>r.text.trim()===l.text.trim()))){
+        if(flow&&!replacement)return textPage(file,num,undefined,{...flow,font:compatibleFace(flow.paragraph.main.family??'Helvetica')})
         throw Error('The embedded font lacks some characters. Select a replacement font to preview the paragraph.')
+      }
     }
   }
   return {runs,result,layout}

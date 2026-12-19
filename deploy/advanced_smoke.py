@@ -176,12 +176,87 @@ def check_paragraphs(tab):
     k=pixels.height/1600
     assert pixels.crop((0,int(465*k),pixels.width,int(1350*k))).getextrema()[0]<150
     print("Scanned paragraph reflow OK",flush=True)
+    # Narrow gutter, staggered baselines and physical gaps instead of spaces.
+    fixture=PdfWriter()
+    page=fixture.add_blank_page(612,792)
+    font=DictionaryObject({N("/Type"):N("/Font"),N("/Subtype"):N("/Type1"),N("/BaseFont"):N("/Courier-Bold")})
+    page[N("/Resources")]=DictionaryObject({N("/Font"):DictionaryObject({N("/F1"):font})})
+    commands=[]
+    for index in range(20):
+        words="Abstract sample line with multiple example words"
+        words=words[:46].ljust(46,'x')
+        spaced=") -600 (".join(words.split(" "))
+        commands.append(f"BT /F1 9 Tf 1 0 0 1 51 {532-index*10} Tm [({spaced})] TJ ET")
+        commands.append(f"BT /F1 10 Tf 1 0 0 1 312 {532-index*12} Tm (RIGHT column keeps its spacing) Tj ET")
+    stream=DecodedStreamObject()
+    stream.set_data(" ".join(commands).encode())
+    page[N("/Contents")]=fixture._add_object(stream)
+    data=io.BytesIO()
+    fixture.write(data)
+    check_columns(tab,data.getvalue())
+
+def check_local_columns(tab,path):
+    # User-selected test documents must stay on loopback.
+    assert base.startswith("http://127.0.0.1:")
+    tab.route("**/*",lambda route: route.continue_() if route.request.url.startswith(base+"/") else route.abort())
+    check_columns(tab,Path(path).read_bytes())
+
+def check_columns(tab,data):
+    tab.goto(base+"/editor")
+    upload(tab.locator(".studio-open input"),data)
+    tab.locator(".paragraph-hit").first.wait_for()
+    tab.locator('.paragraph-hit[title*="Abstract"]').first.click()
+    box=tab.get_by_label("Paragraph text")
+    text=box.input_value()
+    assert "RIGHT column" not in text
+    assert not any(ord(c)<32 for c in text)
+    canvas=tab.locator(".paper-sheet canvas").first
+    def region():
+        return canvas.evaluate("""c=>{
+            const g=c.getContext('2d'),x=Math.floor(c.width*.502)
+            const data=g.getImageData(x,0,c.width-x,c.height).data
+            let hash=0;for(let j=0;j<data.length;j+=4)hash=(Math.imul(hash,31)+data[j])|0
+            return hash
+        }""")
+    before=region()
+    insertion="CHECK"+"M"*140
+    offset=text.find(" ",max(0,len(text)//3))
+    box.fill(text[:offset]+" "+insertion+text[offset:])
+    tab.wait_for_function("()=>document.querySelector('.paragraph-work .export:enabled,.paragraph-work [role=alert]')")
+    assert before==region(),"The adjacent column changed while typing"
+    print("Right column stable",flush=True)
+    if tab.locator(".paragraph-work [role=alert]").count():
+        raise AssertionError(tab.locator(".paragraph-work [role=alert]").first.inner_text())
+    else:
+        def gutter(c):
+            return c.evaluate("""c=>{
+              const d=c.getContext('2d').getImageData(c.width*.496,c.height*.32,c.width*.008,c.height*.25).data
+              return d.every(channel=>channel>205)
+            }""")
+        assert gutter(canvas),"Text entered the preview gutter"
+        downloads=[]
+        tab.on("download",lambda d:downloads.append(d))
+        tab.get_by_role("button",name="Download PDF",exact=True).click()
+        tab.locator(".paragraph-work [role=alert], .paper-pick .export:enabled").first.wait_for()
+        if not downloads:
+            raise AssertionError(tab.locator(".paragraph-work [role=alert]").first.inner_text(timeout=1000))
+        saved=PdfReader(downloads[0].path())
+        content=" ".join(p.extract_text() for p in saved.pages)
+        assert insertion in "".join(content.split())
+        assert " ".join(text.split()[:5]) in " ".join(content.split())
+        tab.locator(".paragraph-hit").first.wait_for()
+        assert gutter(tab.locator(".paper-pick canvas")),"Text entered the exported gutter"
+        print("Column gap and searchability verified after download",flush=True)
 
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM_EXECUTABLE"))
     tab=browser.new_page(viewport={"width":1280,"height":1400})
     tab.set_default_timeout(15000)
     tab.on("pageerror",lambda e:print("pageerror",e,flush=True))
+    if os.getenv("LOCAL_COLUMN_PDF"):
+        check_local_columns(tab,os.environ["LOCAL_COLUMN_PDF"])
+        browser.close()
+        sys.exit(0)
     if os.getenv("PARAGRAPH_TEST"):
         check_paragraphs(tab)
         browser.close()
