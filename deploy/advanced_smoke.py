@@ -7,7 +7,7 @@ import sys
 from threading import Thread
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from zipfile import ZipFile
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject as N, EncodedStreamObject, NumberObject
 from playwright.sync_api import sync_playwright
@@ -30,7 +30,7 @@ else:
     Thread(target=server.serve_forever,daemon=True).start()
     base="http://127.0.0.1:"+str(server.server_port)
 
-def sample(text):
+def sample(text,scale=1):
     w=PdfWriter()
     font=DictionaryObject({N("/Type"):N("/Font"),N("/Subtype"):N("/Type1"),N("/BaseFont"):N("/Helvetica")})
     image=EncodedStreamObject()
@@ -44,7 +44,7 @@ def sample(text):
         p=w.add_blank_page(300,400)
         p[N("/Resources")]=DictionaryObject({N("/Font"):DictionaryObject({N("/F1"):font}),N("/XObject"):DictionaryObject({N("/I"):ref})})
         s=DecodedStreamObject()
-        s.set_data(f"BT /F1 16 Tf 40 325 Td ({label}) Tj ET q 20 0 0 20 22 22 cm /I Do Q".encode())
+        s.set_data(f"BT /F1 16 Tf {scale} 0 0 1 40 325 Tm ({label}) Tj ET q 20 0 0 20 22 22 cm /I Do Q".encode())
         p[N("/Contents")]=w._add_object(s)
     w.add_attachment("sample.txt",b"Example")
     buf=io.BytesIO()
@@ -87,13 +87,64 @@ with sync_playwright() as pw:
     tab.locator("[title=CHANGED]").first.click()
     tab.get_by_label("Edit existing text",exact=True).fill("")
     tab.get_by_text("Delete text",exact=True).click()
-    tab.get_by_text("No editable text objects here",exact=False).first.wait_for()
+    tab.get_by_text("0 text blocks",exact=False).first.wait_for()
     with tab.expect_download() as d:
         tab.get_by_text("Download edited PDF",exact=True).click()
     assert not PdfReader(d.value.path()).pages[0].extract_text()
     tab.get_by_text("Undo edit",exact=True).click()
     tab.locator("[title=CHANGED]").first.wait_for()
     print("Font change, deletion and undo OK",flush=True)
+    tab.locator("[title=CHANGED]").first.click()
+    entry=tab.get_by_label("Edit existing text",exact=True)
+    entry.fill("A clear example with enough words to wrap onto another line")
+    entry.press("Enter")
+    tab.locator(".text-hit").nth(1).wait_for()
+    with tab.expect_download() as d:
+        tab.get_by_text("Download edited PDF",exact=True).click()
+    text=PdfReader(d.value.path()).pages[0].extract_text()
+    assert "another line" in " ".join(text.split()),text
+    print("Native wrap OK",flush=True)
+    tab.goto(base+"/editor")
+    upload(tab.locator(".studio-open input"),sample("COMPRESSED",.14))
+    hit=tab.locator("[title=COMPRESSED]").first
+    initial=hit.bounding_box()["width"]
+    hit.click()
+    tab.get_by_text("This text looks squeezed.",exact=False).wait_for()
+    tab.get_by_text("Apply change",exact=True).click()
+    tab.get_by_text("Download edited PDF",exact=True).wait_for()
+    tab.wait_for_function("w=>document.querySelector('[title=COMPRESSED]')?.getBoundingClientRect().width > w*5",arg=initial)
+    print("Previously compressed text restored OK",flush=True)
+    image=Image.new("RGB",(1200,1500),"white")
+    pen=ImageDraw.Draw(image)
+    face=ImageFont.truetype("times.ttf",48)
+    for i,line in enumerate(["Sample words on a scanned page", "Another line with several words", "Original text should stay clear"]):
+        pen.text((80,120+i*62),line,font=face,fill=(24,51,118))
+    buffer=io.BytesIO()
+    image.save(buffer,format="PDF",resolution=144,quality=98)
+    tab.goto(base+"/editor")
+    upload(tab.locator(".studio-open input"),buffer.getvalue())
+    tab.locator(".scan-hit, [role=alert]").first.wait_for(timeout=90000)
+    if tab.locator("[role=alert]").count():
+        raise AssertionError(tab.locator("[role=alert]").first.inner_text())
+    tab.locator(".scan-hit[title=Sample]").first.click()
+    entry.fill("Much longer than the space before the next word")
+    entry.press("Enter")
+    tab.get_by_text("There isn’t enough clear space",exact=False).first.wait_for()
+    assert entry.input_value().startswith("Much longer")
+    entry.fill("New")
+    entry.press("Enter")
+    tab.locator("[title=New]").first.wait_for()
+    with tab.expect_download() as d:
+        tab.get_by_text("Download edited PDF",exact=True).click()
+    edited=PdfReader(d.value.path()).pages[0]
+    assert "New" in edited.extract_text()
+    print("Scan OCR, overflow guard and searchable replacement OK",flush=True)
+    ops=edited.get_contents().operations
+    font=next(args for args,op in ops if op==b"Tf")
+    assert "Times" in str(font[0]) and abs(float(font[1])-24)<2,font
+    color=[args for args,op in ops if op==b"rg"][-1]
+    assert all(abs(float(a)*255-b)<20 for a,b in zip(color,(24,51,118))),color
+    print("Estimated typeface, size and ink color OK",flush=True)
     if os.getenv("EDITOR_ONLY"):
         browser.close()
         sys.exit(0)

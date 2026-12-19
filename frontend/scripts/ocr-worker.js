@@ -11,9 +11,12 @@ self.onmessage = async ({ data }) => {
       errorHandler: () => self.postMessage({ type: 'error' }),
     })
     const { data: result } = await engine.recognize(data.image, { pdfTextOnly: true }, {
-      text: true, pdf: data.layer,
+      text: true, pdf: data.layer, blocks: !!data.layout,
     })
-    self.postMessage({ type: 'result', text: result.text, pdf: result.pdf })
+    const lines = data.layout ? result.blocks?.flatMap(b => b.paragraphs.flatMap(p =>
+      p.lines.map(l => ({ baseline: l.baseline, words: l.words.map(w =>
+        ({ text: w.text, confidence: w.confidence, bbox: w.bbox })) })))) : undefined
+    self.postMessage({ type: 'result', text: result.text, pdf: result.pdf, lines })
   } catch {
     self.postMessage({ type: 'error' })
   }

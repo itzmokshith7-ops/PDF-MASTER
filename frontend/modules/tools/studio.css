@@ -12,7 +12,8 @@
 .studio fieldset{position:sticky;top:80px;font-size:14px}
 .studio fieldset p{margin:0;line-height:1.45}
 @media(max-width:800px){.studio-grid{grid-template-columns:1fr}.studio fieldset{position:static}}
-.studio button.text-hit{position:absolute;border:0;padding:0;background:#6352f519;box-shadow:inset 0 -1px #5541cc55;border-radius:1px;cursor:text}
+.studio button.text-hit{position:absolute;border:0;padding:0;background:#6352f508;box-shadow:inset 0 -1px #5541cc36;border-radius:1px;cursor:text}
+.studio .clean-page button.text-hit:not(:hover):not(:focus){background:none;box-shadow:none}
 .studio button.text-hit:hover,.studio button.text-hit:focus{background:#6352f533;outline:1px solid #654ce8}
 .studio form{display:grid;gap:10px;min-width:0}
 .studio select option{color:#141832;background:white}
@@ -23,3 +24,5 @@
 .advanced fieldset{position:static}
 .studio [role=alert]{color:#d64b51;overflow-wrap:anywhere}
 .studio input.inline-text{position:absolute;z-index:11000;background:white;color:#171b2c;border:2px solid #5541cc;box-shadow:0 3px 10px #19234033;padding:2px 4px;line-height:1.2;border-radius:3px;outline:none}
+.studio button.text-hit.scan-hit{background:#008adc18;box-shadow:inset 0 -1px #168adb88}
+.studio textarea.inline-text{position:absolute;z-index:11000;background:#fff;color:#121932;border:2px solid #5145cb;border-radius:6px;box-shadow:0 4px 18px #101a3933;line-height:1.4;resize:none;max-height:29%;padding:5px 8px;overflow-wrap:anywhere;box-sizing:border-box}

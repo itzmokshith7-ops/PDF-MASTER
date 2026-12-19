@@ -1,7 +1,9 @@
 import {init} from '@embedpdf/pdfium'
 import wasm from '@embedpdf/pdfium/pdfium.wasm?url'
 
-export type Run={index:number,text:string,x:number,y:number,w:number,h:number}
+import {wrap,overflow,type Space} from './textLayout'
+import type {ScanStyle} from './scanText'
+export type Run={index:number,text:string,x:number,y:number,w:number,h:number,scan?:ScanStyle,compressed?:boolean}
 async function boot(){
   const res=await fetch(wasm)
   if(!res.ok)throw Error('Could not load the text engine.')
@@ -11,7 +13,7 @@ async function boot(){
 }
 let instance:ReturnType<typeof boot>|undefined
 
-export async function textPage(file:File,num:number,change?:{run:Run,value:string,font:string,fit:boolean}){
+export async function textPage(file:File,num:number,change?:{run:Run,value:string,font:string,space:Space}){
   const p=await(instance??=boot())
   const bytes=new Uint8Array(await file.arrayBuffer())
   // The package declarations omit the Emscripten heap views exposed at runtime.
@@ -28,6 +30,7 @@ export async function textPage(file:File,num:number,change?:{run:Run,value:strin
   let doc=0,page=0,layer=0,ptr=0,writer=0,out=0
   const runs:Run[]=[]
   let result:File|undefined
+  let expected:string[]=[]
   try{
     m.HEAPU8.set(bytes,input)
     doc=p.FPDF_LoadMemDocument(input,bytes.length,'')
@@ -53,11 +56,16 @@ export async function textPage(file:File,num:number,change?:{run:Run,value:strin
       const text=m.UTF16ToString(ptr)
       if(!text.trim())continue
       const rect=box(obj)
-      if(rect.w&&rect.h)runs.push({index,text,...rect})
+      if(rect.w&&rect.h){
+        const matrix=p.FPDFPageObj_GetMatrix(obj,ptr)?m.HEAPF32.slice(ptr/4,ptr/4+6):undefined
+        const compressed=!!matrix&&Math.abs(matrix[1])<.001&&Math.abs(matrix[2])<.001&&
+          matrix[0]>0&&matrix[0]<matrix[3]*.7
+        runs.push({index,text,...rect,compressed})
+      }
     }
     p.FPDFText_ClosePage(layer);layer=0
     if(change){
-      const {run,value,font,fit}=change
+      const {run,value,font,space}=change
       if(!runs.some(r=>r.index===run.index&&r.text===run.text))throw Error('Select the text again.')
       const original=p.FPDFPage_GetObject(page,run.index)
       const before=box(original)
@@ -74,13 +82,38 @@ export async function textPage(file:File,num:number,change?:{run:Run,value:strin
             p.FPDFPageObj_SetFillColor(obj,r,g,b,a)
           }
         }
-        m.stringToUTF16(value,ptr,65536)
-        if(!p.FPDFText_SetText(obj,ptr))throw Error('Try Helvetica. The current font cannot encode this change.')
-        const after=box(obj)
-        if(fit&&after.width>before.width&&before.width>0&&p.FPDFPageObj_GetMatrix(obj,ptr)){
-          m.HEAPF32[ptr/4]*=before.width/after.width
-          m.HEAPF32[ptr/4+1]*=before.width/after.width
-          p.FPDFPageObj_SetMatrix(obj,ptr)
+        // Earlier exports could crush a long run down to a few percent width.
+        // Restore only the selected object's severely compressed horizontal axis.
+        if(run.compressed&&p.FPDFPageObj_GetMatrix(obj,ptr)){
+          m.HEAPF32[ptr/4]=m.HEAPF32[ptr/4+3]
+          if(!p.FPDFPageObj_SetMatrix(obj,ptr))throw Error('Could not restore character spacing.')
+        }
+        function put(target:number,s:string){
+          m.stringToUTF16(s,ptr,65536)
+          if(!p.FPDFText_SetText(target,ptr))throw Error('Try Helvetica. The current font cannot encode this change.')
+          const after=box(target)
+          return after.x+after.w<=Math.min(100,space.right)+.04&&after.x>=Math.max(0,before.x-Math.max(.4,before.h*.25))&&after.y>=0&&after.y+after.h<=100.05
+        }
+        expected=wrap(value,space,s=>put(obj,s))
+        if(!put(obj,expected[0]))throw Error(overflow)
+        if(expected.length>1){
+          if(p.FPDFPage_GetRotation(page)!==0||!p.FPDFPageObj_GetMatrix(obj,ptr))throw Error(overflow)
+          const matrix=m.HEAPF32.slice(ptr/4,ptr/4+6)
+          if(Math.abs(matrix[1])>.001||Math.abs(matrix[2])>.001)throw Error(overflow)
+          if(!p.FPDFTextObj_GetFontSize(obj,ptr))throw Error(overflow)
+          const size=m.HEAPF32[ptr/4]
+          if(!p.FPDFPageObj_GetFillColor(obj,ptr,ptr+4,ptr+8,ptr+12))throw Error(overflow)
+          const [r,g,b,a]=m.HEAPU32.slice(ptr/4,ptr/4+4)
+          for(let i=1;i<expected.length;i++){
+            const extra=p.FPDFPageObj_CreateTextObj(doc,p.FPDFTextObj_GetFont(obj),size)
+            if(!extra)throw Error(overflow)
+            m.HEAPF32.set(matrix,ptr/4)
+            m.HEAPF32[ptr/4+5]-=i*space.step*p.FPDF_GetPageHeightF(page)/100
+            if(!p.FPDFPageObj_SetMatrix(extra,ptr)||!p.FPDFPageObj_SetFillColor(extra,r,g,b,a)||!put(extra,expected[i])){
+              p.FPDFPageObj_Destroy(extra);throw Error(overflow)
+            }
+            p.FPDFPage_InsertObject(page,extra)
+          }
         }
       }
       if(!value.trim()||obj!==original){
@@ -106,7 +139,7 @@ export async function textPage(file:File,num:number,change?:{run:Run,value:strin
   }
   if(result&&change?.value.trim()){
     const check=await textPage(result,num)
-    if(!check.runs.some(r=>r.text===change.value))throw Error('The font could not reproduce this text. Try Helvetica or another font.')
+    if(!expected.every(s=>check.runs.some(r=>r.text===s)))throw Error('The font could not reproduce this text. Try Helvetica or another font.')
   }
   return {runs,result}
 }

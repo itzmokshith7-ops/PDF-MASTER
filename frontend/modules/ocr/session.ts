@@ -1,6 +1,7 @@
 import type { Progress } from '../tools/types'
 
-interface Recognition { text: string; pdf?: Uint8Array }
+type ScanLine = {baseline:{y0:number,y1:number},words:{text:string,confidence:number,bbox:{x0:number,y0:number,x1:number,y1:number}}[]}
+interface Recognition { text: string; pdf?: Uint8Array; lines?:ScanLine[] }
 
 // The caller submits one page at a time, sharing the English model for one job.
 export function ocrSession(signal: AbortSignal) {
@@ -13,7 +14,7 @@ export function ocrSession(signal: AbortSignal) {
     pending = undefined
   }
   signal.addEventListener('abort', close, { once: true })
-  function recognize(image: Blob, layer: boolean, report: Progress): Promise<Recognition> {
+  function recognize(image: Blob, layer: boolean, report: Progress, layout=false): Promise<Recognition> {
     signal.throwIfAborted()
     worker ??= new Worker(import.meta.env.BASE_URL + 'ocr-engine/ocr-worker.js')
     const current = worker
@@ -33,7 +34,7 @@ export function ocrSession(signal: AbortSignal) {
           resolve(data)
         } else fail()
       }
-      current.postMessage({ image, layer })
+      current.postMessage({ image, layer, layout })
     })
   }
   return { recognize, close }

@@ -1,7 +1,9 @@
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useMemo,useRef,useState} from 'react'
 import {usePdfDocument} from '../preview/usePdfDocument'
 import {textPage,type Run} from './nativeText'
 import {Link} from 'react-router-dom'
+import {room} from './textLayout'
+import {scanPage,replaceScan,wholeLine} from './scanText'
 
 export default function TextDesk({file,close,draw}:{file:File,close:()=>void,draw:(f:File)=>void}){
   const [history,save]=useState([file])
@@ -13,13 +15,19 @@ export default function TextDesk({file,close,draw}:{file:File,close:()=>void,dra
   const [run,pick]=useState<Run>()
   const [value,input]=useState('')
   const [font,style]=useState('Original')
-  const [fit,shrink]=useState(true)
+  const [scan,enableScan]=useState(false)
+  const [scanned,markPage]=useState<number[]>([])
+  const [progress,report]=useState('')
+  const [showTargets,highlight]=useState(true)
   const [error,fail]=useState('')
   const [busy,wait]=useState(false)
   const canvas=useRef<HTMLCanvasElement>(null)
+  const space=useMemo(()=>run&&runs&&canvas.current?room(canvas.current,run,runs):undefined,[run,runs])
+  const useScan=scan||scanned.includes(page)
   useEffect(()=>{
     let active=true
-    list(undefined);pick(undefined)
+    const controller=new AbortController()
+    list(undefined);pick(undefined);report('');fail('')
     if(!pdf)return
     async function render(){
       const source=await pdf!.getPage(page)
@@ -34,31 +42,47 @@ export default function TextDesk({file,close,draw}:{file:File,close:()=>void,dra
       dest.width=c.width;dest.height=c.height
       dest.getContext('2d')!.drawImage(c,0,0)
       list(data.runs)
+      if(useScan||!data.runs.length){
+        report('Looking for scanned words…')
+        try{
+          const extra=await scanPage(c,data.runs,controller.signal,s=>{if(active)report(s)})
+          if(active)list([...data.runs,...extra])
+        }finally{if(active)report('')}
+      }
     }
     render().catch(e=>{if(active)fail(String(e))})
-    return ()=>{active=false}
-  },[pdf,current,page])
+    return ()=>{active=false;controller.abort()}
+  },[pdf,current,page,useScan])
   async function apply(){
-    if(!run)return
+    if(!run||!space||!canvas.current||busy)return
     wait(true);fail('')
     try{
-      const {result}=await textPage(current,page,{run,value,font,fit})
+      const result=run.scan?await replaceScan(current,page,canvas.current,run,value,font,space):
+        (await textPage(current,page,{run,value,font,space})).result
+      if(run.scan&&!scanned.includes(page))markPage([...scanned,page])
       if(result){save([...history.slice(-4),result]);pick(undefined)}
     }catch(e){fail(String(e))}finally{wait(false)}
   }
   return <div className="studio-grid">
     <fieldset disabled={busy}>
       <strong>Edit existing text</strong>
-      <p>Click a highlighted block and type directly on the page. Press Enter to apply, or Esc to cancel. Clear the text to delete it.</p>
+      <p>Click text to edit it. Enter applies your change, Esc cancels. Clear the text to delete it.</p>
+      {!run&&<label><input type="checkbox" checked={scan} onChange={e=>enableScan(e.target.checked)}/> Scan mixed pages for words</label>}
+      <label><input type="checkbox" checked={showTargets} onChange={e=>highlight(e.target.checked)}/> Show editable areas</label>
+      {run?.compressed&&<p>This text looks squeezed. Apply the edit to restore normal character widths.</p>}
+      {progress&&<p role="status">{progress}</p>}
+      {run?.scan&&<><p>Scanned word · {Math.round(run.scan.confidence)}% OCR confidence. Font, size and color are estimated.</p>
+        <button onClick={()=>{const row=wholeLine(run,runs!);pick(row);input(row.text);fail('')}}>Edit whole line</button></>}
       {run&&<form id="apply-text" onSubmit={e=>{e.preventDefault();apply()}} key={run.index}>
-        <label>Font <select value={font} onChange={e=>style(e.target.value)}>{['Original','Helvetica','Times-Roman','Courier','Helvetica-Bold'].map(f=><option key={f}>{f}</option>)}</select></label>
-        <label><input type="checkbox" checked={fit} onChange={e=>shrink(e.target.checked)}/> Fit longer text to space</label>
+        <label>Font <select aria-label="Font" value={font} onChange={e=>style(e.target.value)}>{['Original','Helvetica','Times-Roman','Courier','Helvetica-Bold','Times-Bold','Times-Italic'].map(f=><option key={f} value={f}>{f==='Original'&&run.scan?'Match · '+run.scan.font:f}</option>)}</select></label>
+        <p>Original size · {space&&space.lines>1?'Wraps into clear space below.':'One line available.'} Letters won’t be squeezed.</p>
         <button className="export">{value.trim()?'Apply change':'Delete text'}</button>
       </form>}
       {error&&<p role="alert">{error}</p>}
       {state.kind==='error'&&<p>{state.message}</p>}
       {state.kind==='password'&&<Link to="/tools/unlock">Unlock this PDF first</Link>}
-      {runs?.length===0&&<p>No editable text objects here. For scans, <Link to="/tools/ocr-pdf-text">extract text with OCR</Link>.</p>}
+      {runs?.length===0&&!progress&&<p>No readable words found. Try a clearer English scan.</p>}
+      {!!runs?.some(r=>r.scan)&&<small>Blue regions are scanned text. Edits cover image pixels with selectable text. Original images and hidden OCR may remain.</small>}
       <button disabled={history.length<2} onClick={()=>{save(history.slice(0,-1));fail('')}}>Undo edit</button>
       <button className="export" disabled={current===file||!!run} onClick={()=>{
         const a=document.createElement('a');a.href=URL.createObjectURL(current);a.download='edited.pdf';a.click()
@@ -76,17 +100,17 @@ export default function TextDesk({file,close,draw}:{file:File,close:()=>void,dra
         <button disabled={!pdf||page>=pdf.numPages||busy||!!run} onClick={()=>go(page+1)}>Next</button>
         {runs?runs.length+' text blocks':'Reading page…'}
       </div>
-      <div style={{position:'relative',overflow:'hidden',visibility:runs?'visible':'hidden'}}>
+      <div className={showTargets?'':'clean-page'} style={{position:'relative',overflow:'hidden',visibility:runs?'visible':'hidden'}}>
         <canvas ref={canvas} style={{display:'block'}}/>
-        {run&&<input key={run.index} className="inline-text" form="apply-text" disabled={busy}
+        {run&&<textarea key={run.index+'-'+run.text} className="inline-text" form="apply-text" disabled={busy} rows={Math.min(5,Math.max(2,Math.ceil(value.length/32)))}
           aria-label="Edit existing text" autoFocus onFocus={e=>e.target.select()}
-          style={{left:Math.max(0,Math.min(run.x,65))+'%',top:Math.max(0,Math.min(run.y,90))+'%',
-            width:Math.min(100-Math.max(0,Math.min(run.x,65)),Math.max(35,run.w+3))+'%',
-            fontSize:Math.min(42,Math.max(16,run.h*(canvas.current?.clientHeight??0)/85))}}
-          value={value} onChange={e=>input(e.target.value)}
-          onKeyDown={e=>{if(e.key==='Escape'){pick(undefined);fail('')}}}/>}
-        {runs?.map(r=><button className="text-hit" disabled={busy} key={r.index} title={r.text} aria-label={'Edit '+r.text}
-          onClick={()=>{pick(r);input(r.text);fail('')}}
+          style={{left:Math.max(0,Math.min(run.x,30))+'%',top:Math.max(0,Math.min(run.y,70))+'%',
+            width:Math.min(100-Math.max(0,Math.min(run.x,30)),Math.max(70,run.w+3))+'%',
+            fontSize:Math.min(24,Math.max(16,run.h*(canvas.current?.clientHeight??0)/85))}}
+          value={value} onChange={e=>{input(e.target.value.replace(/[\r\n]+/g,' '));fail('')}}
+          onKeyDown={e=>{if(e.key==='Escape'){pick(undefined);fail('')}else if(e.key==='Enter'&&!e.nativeEvent.isComposing){e.preventDefault();apply()}}}/>}
+        {runs?.map(r=><button className={'text-hit'+(r.scan?' scan-hit':'')} disabled={busy||!!progress} key={r.index} title={r.text} aria-label={'Edit '+r.text}
+          onClick={()=>{pick(r);style('Original');input(r.text);fail('')}}
           style={{left:r.x+'%',top:r.y+'%',width:r.w+'%',height:r.h+'%',zIndex:Math.max(1,10000-Math.round(r.w*r.h))}}/>)}
       </div>
     </div>
