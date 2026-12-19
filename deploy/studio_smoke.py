@@ -24,7 +24,7 @@ assert "SAMPLE" in PdfReader(io.BytesIO(buf.getvalue())).pages[0].extract_text()
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_EXECUTABLE"))
-    tab = browser.new_page()
+    tab = browser.new_page(viewport={"width": 1250, "height": 1600})
     tab.set_default_timeout(12000)
     tab.on("pageerror", lambda e: print(e))
     for name in "studio sign crop gray grid booklet resize mono flatten redact".split():
@@ -38,9 +38,9 @@ with sync_playwright() as pw:
             canvas.click()
         if name in ("sign", "crop", "redact"):
             box = canvas.bounding_box()
-            tab.mouse.move(box["x"] + 20, box["y"] + 30)
+            tab.mouse.move(box["x"] + box["width"] * .04, box["y"] + box["height"] * .04)
             tab.mouse.down()
-            tab.mouse.move(box["x"] + 160, box["y"] + 170, steps=8)
+            tab.mouse.move(box["x"] + box["width"] * .55, box["y"] + box["height"] * .45, steps=8)
             tab.mouse.up()
         with tab.expect_download() as download:
             tab.get_by_text("Download PDF", exact=True).click()
