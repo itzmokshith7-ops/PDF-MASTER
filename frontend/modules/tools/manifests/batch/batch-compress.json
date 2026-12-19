@@ -1,0 +1,20 @@
+{
+  "id": "batch-compress",
+  "category": "batch",
+  "name": "Batch compress",
+  "description": "Repack each PDF separately. If compression increases the size, keep the original bytes.",
+  "engine": "batch",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 12
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 500,
+    "maxOutputs": 12
+  },
+  "operation": "compress"
+}

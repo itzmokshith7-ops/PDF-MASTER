@@ -1,0 +1,12 @@
+.workflow { margin:24px 0 0; border-top:1px solid var(--line); padding-top:20px; }
+.flow-row { display:flex; align-items:end; flex-wrap:wrap; gap:10px; justify-content:space-between; }
+.flow-row .setting { flex:1 1 15rem; min-width:0; }
+.flow-row .setting :is(input,select) { width:100%; }
+.flow-step { margin-top:14px; padding:16px; background:var(--subsurface); border:1px solid var(--line); border-radius:14px; }
+.flow-step h3 { font-weight:620; align-self:center; }
+.flow-actions { display:flex; gap:4px; }
+.flow-actions button { display:grid; place-items:center; min-width:36px; min-height:36px; border-radius:10px; background:var(--tint); }
+.flow-actions button:hover:enabled { color:var(--accent); }
+.workflow p,.flow-row span { color:var(--muted); line-height:1.5; font-size:.86rem; overflow-wrap:anywhere; }
+.workflow p { margin-top:10px; }
+.workflow [role=status] { color:var(--text); }

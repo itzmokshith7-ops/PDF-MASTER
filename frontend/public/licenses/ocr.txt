@@ -1,0 +1,8 @@
+Local OCR runtime
+
+Tesseract.js 6.0.1 and tesseract.js-core are distributed under Apache-2.0.
+Sources: https://github.com/naptha/tesseract.js and https://github.com/naptha/tesseract.js-core
+The wrapper and engine license files are included next to this notice. The build copies the bundled JavaScript third-party notices alongside the worker scripts.
+
+English model: @tesseract.js-data/eng 1.0.0, 4.0.0_best_int/eng.traineddata.gz.
+Package metadata declares MIT. See https://github.com/naptha/tessdata and https://github.com/tesseract-ocr/tessdata_best for the model sources and notices.

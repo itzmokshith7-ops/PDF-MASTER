@@ -1,0 +1,33 @@
+{
+  "id": "protect",
+  "category": "security",
+  "name": "Protect with a password",
+  "description": "Create an AES-256 encrypted copy that requires a password to open.",
+  "engine": "qpdf-wasm",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [
+    {
+      "key": "password",
+      "label": "New opening password",
+      "type": "password",
+      "default": "",
+      "hint": "Use a memorable passphrase of at least 8 characters. Keep a copy of it."
+    },
+    {
+      "key": "confirm",
+      "label": "Confirm opening password",
+      "type": "password",
+      "default": ""
+    }
+  ],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 500,
+    "maxOutputs": 1
+  }
+}

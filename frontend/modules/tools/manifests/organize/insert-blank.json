@@ -1,0 +1,47 @@
+{
+  "id": "insert-blank",
+  "category": "organize",
+  "name": "Insert blank pages",
+  "description": "Insert blank sheets before, between or after existing pages.",
+  "engine": "pdf-lib",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [
+    {
+      "key": "after",
+      "label": "After page",
+      "type": "text",
+      "default": "end",
+      "hint": "Use 0 to insert before page 1, a page number to insert after it, or end to append."
+    },
+    {
+      "key": "count",
+      "label": "Blank page count",
+      "type": "number",
+      "default": "1",
+      "min": 1,
+      "max": 499
+    },
+    {
+      "key": "size",
+      "label": "Blank page size",
+      "type": "select",
+      "default": "Match adjacent page",
+      "hint": "Match the page before the insertion, or the first page when prepending.",
+      "choices": [
+        "Match adjacent page",
+        "A4 portrait",
+        "US Letter portrait"
+      ]
+    }
+  ],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 500,
+    "maxOutputs": 1
+  }
+}

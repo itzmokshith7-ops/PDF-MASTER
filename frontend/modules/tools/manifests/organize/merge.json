@@ -1,0 +1,19 @@
+{
+  "id": "merge",
+  "category": "organize",
+  "name": "Merge PDFs",
+  "description": "Combine PDFs in the file order shown below.",
+  "engine": "pdf-lib",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 2,
+    "maxFiles": 12
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 500,
+    "maxOutputs": 1
+  }
+}

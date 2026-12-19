@@ -1,0 +1,17 @@
+.ai-setup,.ai-answer,.ai-source { display:grid; gap:.8rem; overflow-wrap:anywhere; }
+.ai-setup { padding-bottom:1.25rem; }
+.ai-setup .basic-button,.ai-answer .text-action { justify-self:start; }
+.ai-setup p,.ai-source blockquote { color:var(--muted); line-height:1.55; }
+.ai-answers { display:grid; gap:1rem; }
+.ai-answer,.ai-source { padding:1rem; border:1px solid var(--line); border-radius:14px; }
+.ai-answer p { white-space:pre-wrap; line-height:1.6; }
+.ai-answer summary { cursor:pointer; }
+.ai-choices { display:grid; gap:.5rem; }
+.ai-choices button { justify-content:flex-start; text-align:left; white-space:normal; }
+.ai-choices [aria-pressed="true"] { outline:2px solid var(--accent); }
+.ai-source { margin-top:1rem; }
+.ai-source mark { background:#ffe094; color:#30210a; }
+.ai-highlight { position:absolute; inset:0; height:100%; width:100%; pointer-events:none; }
+.ai-highlight polygon { fill:#ffd534; fill-opacity:.45; }
+.ai-transcript { margin-block:1rem; overflow-wrap:anywhere; }
+.ai-transcript div { padding:.5rem 0; }

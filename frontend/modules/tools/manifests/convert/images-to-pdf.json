@@ -1,0 +1,19 @@
+{
+  "id": "images-to-pdf",
+  "category": "convert",
+  "name": "Images to PDF",
+  "description": "Place each PNG or JPEG on its own page in the file order shown.",
+  "engine": "pdf-lib",
+  "location": "browser",
+  "inputs": {
+    "kind": "images",
+    "minFiles": 1,
+    "maxFiles": 12
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 500,
+    "maxOutputs": 1
+  }
+}

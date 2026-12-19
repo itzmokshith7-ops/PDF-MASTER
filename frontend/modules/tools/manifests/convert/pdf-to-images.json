@@ -1,0 +1,48 @@
+{
+  "id": "pdf-to-images",
+  "category": "convert",
+  "name": "PDF to images",
+  "description": "Render selected pages as individual PNG or JPEG images.",
+  "engine": "pdfjs",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [
+    {
+      "key": "pages",
+      "label": "Pages",
+      "type": "text",
+      "default": "all",
+      "hint": "Use all, a page number, or ranges such as 1-3,5."
+    },
+    {
+      "key": "format",
+      "label": "Image format",
+      "type": "select",
+      "default": "PNG",
+      "choices": [
+        "PNG",
+        "JPEG"
+      ]
+    },
+    {
+      "key": "dpi",
+      "label": "Resolution (DPI)",
+      "type": "select",
+      "default": "144",
+      "choices": [
+        "72",
+        "144",
+        "216"
+      ]
+    }
+  ],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 500,
+    "maxOutputs": 100
+  }
+}

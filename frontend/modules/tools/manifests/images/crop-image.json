@@ -1,0 +1,62 @@
+{
+  "id": "crop-image",
+  "category": "images",
+  "name": "Crop an image",
+  "description": "Keep a rectangular region of your image. Set its position and size as percentages of the original.",
+  "engine": "canvas",
+  "location": "browser",
+  "inputs": {
+    "kind": "images",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [
+    {
+      "key": "left",
+      "label": "Left (%)",
+      "type": "number",
+      "default": "0",
+      "min": 0,
+      "max": 99
+    },
+    {
+      "key": "top",
+      "label": "Top (%)",
+      "type": "number",
+      "default": "0",
+      "min": 0,
+      "max": 99
+    },
+    {
+      "key": "width",
+      "label": "Width (%)",
+      "type": "number",
+      "default": "50",
+      "min": 1,
+      "max": 100
+    },
+    {
+      "key": "height",
+      "label": "Height (%)",
+      "type": "number",
+      "default": "50",
+      "min": 1,
+      "max": 100
+    },
+    {
+      "key": "format",
+      "label": "Output format",
+      "type": "select",
+      "default": "PNG",
+      "choices": [
+        "PNG",
+        "JPEG"
+      ]
+    }
+  ],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 1,
+    "maxOutputs": 1
+  }
+}

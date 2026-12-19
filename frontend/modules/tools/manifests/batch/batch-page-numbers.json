@@ -1,0 +1,40 @@
+{
+  "id": "batch-page-numbers",
+  "category": "batch",
+  "name": "Batch page numbers",
+  "description": "Number each document independently from the same starting number.",
+  "engine": "batch",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 12
+  },
+  "options": [
+    {
+      "key": "start",
+      "label": "Starting number",
+      "type": "number",
+      "default": "1",
+      "min": 1,
+      "max": 99999
+    },
+    {
+      "key": "position",
+      "label": "Position",
+      "type": "select",
+      "default": "Center",
+      "choices": [
+        "Left",
+        "Center",
+        "Right"
+      ]
+    }
+  ],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 500,
+    "maxOutputs": 12
+  },
+  "operation": "page-numbers"
+}

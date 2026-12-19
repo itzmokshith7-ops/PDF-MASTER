@@ -1,0 +1,27 @@
+{
+  "id": "reorder",
+  "category": "organize",
+  "name": "Reorder pages",
+  "description": "Arrange every page once in your preferred reading order.",
+  "engine": "pdf-lib",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [
+    {
+      "key": "order",
+      "label": "Page order",
+      "type": "order",
+      "default": "",
+      "hint": "Drag page tiles, use the arrows, or type the new order."
+    }
+  ],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 500,
+    "maxOutputs": 1
+  }
+}

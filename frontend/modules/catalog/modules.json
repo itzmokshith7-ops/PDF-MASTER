@@ -1,0 +1,17 @@
+[
+  {"id":"organize","name":"Organize","description":"Bring pages into the right order.","tools":["Merge PDFs","Split a PDF","Reorder pages","Delete pages","Rotate pages"]},
+  {"id":"convert","name":"Convert","description":"Move between PDF and other formats.","tools":["PDF to images","Images to PDF","Office to PDF"]},
+  {"id":"edit","name":"Edit","description":"Add finishing touches to a document.","tools":["Add a watermark","Add page numbers","Annotate a PDF"]},
+  {"id":"compress","name":"Compress","description":"Reduce file size for easier sharing.","tools":["Compress a PDF","Optimize images"]},
+  {"id":"security","name":"Security","description":"Manage document access and privacy.","tools":["Protect with a password","Unlock with a password","Inspect metadata"]},
+  {"id":"ocr","name":"OCR","description":"Make scanned pages searchable.","tools":["Recognize scanned text","Create a searchable PDF"]},
+  {"id":"ai","name":"AI Workspace","description":"Study documents with page references.","tools":["Chat with a PDF","Summarize","Generate flashcards","Create MCQs","Translate"]},
+  {"id":"images","name":"Image Studio","description":"Prepare images for documents.","tools":["Crop an image","Resize an image","Rotate an image"]},
+  {"id":"documents","name":"Document tools","description":"Inspect and prepare document content.","tools":["Inspect document properties","Check PDF accessibility"]},
+  {"id":"sign","name":"E-signatures","description":"Place signatures on document pages.","tools":["Draw a signature","Place a signature"]},
+  {"id":"compare","name":"Compare","description":"Find differences between versions.","tools":["Compare pages","Compare extracted text"]},
+  {"id":"forms","name":"Forms","description":"Work with fillable PDF fields.","tools":["Fill a form","Inspect form fields","Flatten a form"]},
+  {"id":"batch","name":"Batch","description":"Apply one operation across multiple files.","tools":["Batch rotate","Batch compress"]},
+  {"id":"files","name":"Cloud / My Files","description":"Find and manage saved documents.","tools":["Browse saved files","Download a saved file"]},
+  {"id":"automation","name":"Automation / Workflows","description":"Connect operations into reusable steps.","tools":["Build a workflow"]}
+]

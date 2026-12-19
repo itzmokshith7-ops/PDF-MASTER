@@ -1,0 +1,15 @@
+PDF MASTER 1000X uses @matbee/libreoffice-converter 2.7.2. npm installs
+the pinned package. The browser build copies its unmodified WASM runtime,
+data, Emscripten loader and worker into office-engine/. The source ZIP
+contains the application and dependency lockfile.
+
+Package source and build instructions:
+https://github.com/matbeedotcom/libreoffice-document-converter
+Pinned package:
+https://registry.npmjs.org/@matbee/libreoffice-converter/-/libreoffice-converter-2.7.2.tgz
+LibreOffice source and component licenses:
+https://www.libreoffice.org/licenses/
+https://git.libreoffice.org/core/
+The package declares MPL-2.0. See office-mpl-2.0.txt. Its LibreOffice
+components and bundled fonts also have their own notices. Font name-table
+notices from the pinned data file are in office-font-notices.txt.

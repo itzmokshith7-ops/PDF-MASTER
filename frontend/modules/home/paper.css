@@ -1,0 +1,29 @@
+.paper-scene { display: grid; place-items: center; align-self: stretch; position: relative; min-height: 300px; isolation: isolate; }
+.paper-scene::before {
+  content: ''; position: absolute; inset: -20% -35%; z-index: -1;
+  background: radial-gradient(circle, #b6aeef45 1px, transparent 1.3px) 0 0 / 18px 18px;
+  mask-image: radial-gradient(ellipse, black 20%, transparent 70%);
+}
+.paper-halo { position: absolute; width: 80%; height: 60%; border-radius: 50%; background: #6f55fa35; filter: blur(40px); }
+.paper-stack { position: relative; width: 210px; height: 257px; transform: rotate(9deg) skewY(-4deg); }
+.sheet { position: absolute; inset: 0; border-radius: 10px 8px 11px 11px; }
+.sheet-back { background: linear-gradient(140deg, #7257de, #34338c 65%, #7488de); border: 1px solid #c9bdff8a; transform: translate(-28px, 1px) rotate(-20deg); box-shadow: -5px 16px 26px #12123642; }
+.sheet-middle { background: linear-gradient(130deg, #c9b8ff, #877beb 65%, #838de7); border: 1px solid #e7e2ff; transform: translate(-14px, 2px) rotate(-10deg); box-shadow: -3px 6px 13px #2920603d; }
+.sheet-front {
+  padding: 23px; clip-path: polygon(0 0, calc(100% - 38px) 0, 100% 38px, 100% 100%, 0 100%);
+  background: linear-gradient(140deg, #fff 3%, #f2edff 58%, #d2d0f1);
+  border-bottom: 3px solid #b9b5d5; color: #7567a3; overflow: hidden;
+}
+.fold { position: absolute; right: 0; top: 0; width: 38px; height: 38px; background: linear-gradient(135deg, #d0c6ed, #b7acd5); border-radius: 0 0 0 5px; box-shadow: -3px 3px 6px #3e357827; }
+.paper-mark { color: #8175a3; }
+.sheet-front b { display: block; margin: 10px 0 13px; font-size: 51px; line-height: 1; font-weight: 720; letter-spacing: -.09em; color: #392b68; }
+.paper-rule { height: 4px; width: 76%; border-radius: 4px; background: #c6bfdc; margin-bottom: 6px; }
+.paper-rule.short { width: 51%; }
+.paper-plot { position: absolute; bottom: 23px; left: 23px; right: 23px; height: 58px; display: flex; gap: 5px; align-items: end; border-bottom: 1px solid #c8bfdc; }
+.paper-plot i { flex: 1; height: 30%; border-radius: 3px 3px 0 0; background: linear-gradient(#a693db, #c3b6e8); }
+.paper-plot i:nth-child(2) { height: 48%; } .paper-plot i:nth-child(3) { height: 40%; }
+.paper-plot i:nth-child(4) { height: 72%; } .paper-plot i:nth-child(5) { height: 61%; }
+.paper-plot i:nth-child(6) { height: 86%; } .paper-plot i:nth-child(7) { height: 100%; }
+.lock-tile { position: absolute; right: -23px; bottom: 27px; display: grid; place-items: center; width: 54px; height: 54px; border: 1px solid #d6ceffaa; border-radius: 15px; color: #fff; background: linear-gradient(135deg, #8a74d9, #6264bc); box-shadow: 0 9px 18px #2d235748; transform: rotate(-8deg); }
+@media (min-width: 701px) and (max-width: 900px) { .paper-stack { scale: .8; } }
+@media (max-width: 700px) { .paper-scene { min-height: 192px; height: 192px; margin-top: 6px; } .paper-stack { position: absolute; scale: .62; } }

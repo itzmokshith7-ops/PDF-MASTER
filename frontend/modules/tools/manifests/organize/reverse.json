@@ -1,0 +1,19 @@
+{
+  "id": "reverse",
+  "category": "organize",
+  "name": "Reverse pages",
+  "description": "Save the entire document in reverse page order.",
+  "engine": "pdf-lib",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 500,
+    "maxOutputs": 1
+  }
+}

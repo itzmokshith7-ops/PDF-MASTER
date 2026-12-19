@@ -1,0 +1,47 @@
+name: Test and package PDF MASTER
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r backend/requirements.txt -r tests/requirements.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      - run: python -m unittest discover -s backend/tests -v
+      - run: python deploy/test_local.py
+      - name: Validate and test the HTTPS stack
+        run: |
+          python deploy/test_certificate.py
+          sudo chgrp 101 deploy/tls/privkey.pem
+          chmod 640 deploy/tls/privkey.pem
+          docker compose config --quiet
+          docker compose up -d --build --wait --wait-timeout 120
+          python deploy/smoke.py --test-cert
+      - name: Remove test containers
+        if: always()
+        run: docker compose down
+      - name: Package tracked release sources
+        run: git archive --format zip --prefix PDF-MASTER-1000X-M12/ -o /tmp/pdf-master-release.zip HEAD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tested-source
+          path: /tmp/pdf-master-release.zip
+          retention-days: 7

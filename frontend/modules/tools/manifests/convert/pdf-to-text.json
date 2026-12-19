@@ -1,0 +1,27 @@
+{
+  "id": "pdf-to-text",
+  "category": "convert",
+  "name": "PDF to plain text",
+  "description": "Export embedded text from selected pages as a UTF-8 text file. Image-only pages need OCR.",
+  "engine": "PDF.js",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [
+    {
+      "key": "pages",
+      "label": "Pages",
+      "type": "text",
+      "default": "all",
+      "hint": "Enter all, a page number, or a sequence such as 3,1-2. Page numbers start at 1."
+    }
+  ],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 500,
+    "maxOutputs": 1
+  }
+}

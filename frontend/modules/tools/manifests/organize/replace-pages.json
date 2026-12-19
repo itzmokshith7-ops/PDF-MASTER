@@ -1,0 +1,38 @@
+{
+  "id": "replace-pages",
+  "category": "organize",
+  "name": "Replace pages from another PDF",
+  "description": "Replace a consecutive section of the base PDF with selected pages from the second PDF.",
+  "engine": "pdf-lib",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 2,
+    "maxFiles": 2,
+    "roles": [
+      "Base PDF",
+      "Replace with"
+    ]
+  },
+  "options": [
+    {
+      "key": "target",
+      "label": "Base pages to replace",
+      "type": "text",
+      "default": "1",
+      "hint": "Use a single page, one ascending range such as 2-4, or all."
+    },
+    {
+      "key": "donorPages",
+      "label": "Pages from second PDF",
+      "type": "text",
+      "default": "all",
+      "hint": "Enter all, a page number, or a sequence such as 3,1-2. Page numbers start at 1."
+    }
+  ],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 500,
+    "maxOutputs": 1
+  }
+}

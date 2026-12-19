@@ -1,0 +1,50 @@
+.preview-page { max-width: 1024px; margin-inline: auto; padding-block: clamp(35px, 5vw, 65px); }
+.preview-heading { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.preview-heading h1 { font-size: clamp(2.5rem, 4.5vw, 3.95rem); }
+.local-badge { display: inline-flex; gap: 7px; align-items: center; color: var(--accent); font-size: .84rem; }
+.preview-panel {
+  margin-top: 28px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 18px; overflow: hidden; min-width: 0;
+}
+.preview-panel.dragging { outline: 3px solid var(--accent); outline-offset: 3px; }
+.drop-zone {
+  display: grid; justify-items: center; align-content: center; gap: 12px;
+  text-align: center; margin: 15px; border: 1px dashed color-mix(in srgb, var(--accent) 46%, var(--line));
+  border-radius: 14px; min-height: 300px; padding: 30px 12px;
+  background: radial-gradient(ellipse at 50% 45%, #8b5cf616, transparent 72%);
+}
+.upload-icon { display: grid; place-items: center; width: 57px; height: 57px; margin-bottom: 4px; border-radius: 16px; color: var(--accent); background: var(--tint); }
+.drop-zone h2 { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 620; letter-spacing: -.045em; }
+.drop-zone p, .file-meta p, .password-form p { color: var(--muted); font-size: .87rem; line-height: 1.5; }
+.drop-zone .primary-action { margin-top: 5px; }
+.selected-file { display: flex; align-items: center; gap: 13px; padding: 17px 20px; border-bottom: 1px solid var(--line); }
+.file-meta { min-width: 0; flex: 1; }
+.file-meta h2 { overflow-wrap: anywhere; font-size: 1rem; font-weight: 630; line-height: 1.4; }
+.file-actions, .page-controls, .zoom, .password-form > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.file-actions button { min-height: 38px; }
+.dismiss, .page-controls button { display: grid; place-items: center; min-height: 38px; min-width: 38px; border-radius: 11px; color: var(--text); }
+.dismiss:hover, .page-controls button:enabled:hover { background: var(--tint); color: var(--accent); }
+.reader-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 16px; }
+.reader-tools select, .password-form input { background: var(--subsurface); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 6px 9px; min-height: 36px; max-width: 100%; }
+.page-controls button:disabled { color: var(--muted); opacity: .4; cursor: default; }
+.reader-tools { color: var(--muted); font-size: .84rem; }
+.page-frame {
+  border-block: 1px solid var(--line); background: var(--subsurface);
+  padding: 18px; overflow: auto; max-height: 76vh; min-height: 90px; scrollbar-gutter: stable;
+}
+.canvas-surface { width: max-content; min-width: 100%; }
+.canvas-surface canvas { display: block; max-width: none; margin-inline: auto; background: white; box-shadow: 0 3px 16px #0003; }
+.page-text, .preview-message, .password-form { padding: 16px 20px; }
+.page-text summary { font-size: .88rem; font-weight: 530; min-height: 28px; }
+.page-text p { max-height: 20rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); line-height: 1.55; margin-top: 8px; }
+.password-form label { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.password-form p { margin: 8px 0 12px; }
+.password-form input { min-height: 43px; }
+.render-status, .preview-message { color: var(--muted); font-size: .9rem; }
+@media (max-width: 580px) {
+  .selected-file { padding: 13px; gap: 9px; flex-wrap: wrap; }
+  .file-actions { margin-left: auto; }
+  .page-frame { padding: 9px; }
+  .reader-tools { padding: 8px; }
+}
+.page-paper { position:relative; width:max-content; margin-inline:auto; }

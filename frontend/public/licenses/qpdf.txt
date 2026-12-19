@@ -1,0 +1,13 @@
+Browser security tools use qpdf 12.2.0, distributed with
+@neslinesli93/qpdf-wasm 0.3.1. The source ZIP references the package by its
+npm lockfile. Local builds copy its matching JavaScript and WASM files.
+
+qpdf
+Copyright (c) 2005-2021 Jay Berkenbilt
+Copyright (c) 2022-2025 Jay Berkenbilt and Manfred Holger
+Apache License, Version 2.0. See qpdf-Apache-2.0.txt.
+Source: https://github.com/qpdf/qpdf/tree/v12.2.0
+
+WASM packaging
+See qpdf-wasm-ISC.txt for the package license and notice.
+Source: https://github.com/neslinesli93/qpdf-wasm

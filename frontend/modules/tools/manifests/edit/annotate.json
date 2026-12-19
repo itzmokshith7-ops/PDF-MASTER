@@ -1,0 +1,26 @@
+{
+  "id": "annotate",
+  "category": "edit",
+  "name": "Annotate a PDF",
+  "description": "Place text labels and translucent highlights on individual pages. The download keeps them as page content.",
+  "engine": "pdf-lib",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [
+    {
+      "key": "marks",
+      "label": "Page marks",
+      "type": "annotations",
+      "default": "[]"
+    }
+  ],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 500,
+    "maxOutputs": 1
+  }
+}

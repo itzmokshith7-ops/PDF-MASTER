@@ -1,0 +1,58 @@
+.tool-work { max-width: 1024px; margin-inline: auto; padding-block: clamp(30px, 5vw, 64px); }
+.tool-work h1 { font-size: clamp(2.5rem, 5vw, 4rem); }
+.tool-back { display: inline-flex; align-items: center; gap: 8px; color: var(--accent); margin-bottom: 21px; font-size: .86rem; }
+.tool-work .lead { max-width: 670px; }
+.work-card { margin-top: 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); padding: clamp(15px,3vw,28px); }
+.work-card fieldset { min-width: 0; }
+.work-card h2,.tool-group > h2 { font-size: 1.18rem; font-weight: 640; letter-spacing: -.035em; }
+.tool-drop,.result-bar,.job-progress { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+.tool-drop { justify-content: space-between; padding: 19px; border: 1px dashed var(--line); border-radius: 14px; background: var(--subsurface); }
+.tool-drop.active { outline: 2px solid var(--accent); }
+.tool-drop p,.setting small,.source-list small,.result-bar span { color:var(--muted); font-size:.84rem; }
+.setting { display:grid; gap:6px; margin-top:16px; }
+.setting label { font-size:.9rem; font-weight:600; }
+.setting input,.setting select,.result-bar select { color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:9px 12px; max-width:100%; min-width:0; }
+.setting select,.setting input { width:min(100%,520px); }
+.order-grid { display:flex; gap:7px; flex-wrap:wrap; max-height:230px; overflow:auto; padding:4px; }
+.order-grid li,.source-list li { display:flex; align-items:center; gap:5px; border:1px solid var(--line); border-radius:10px; padding:5px; }
+.order-grid li { cursor:grab; font-size:.82rem; background:var(--subsurface); }
+.order-grid button,.source-list button { display:grid; place-items:center; min-height:32px; min-width:30px; border-radius:8px; }
+.order-grid button:hover:enabled,.source-list button:hover:enabled { background:var(--tint); }
+.work-card button:disabled { opacity:.45; cursor:default; }
+.source-list { margin-top:14px; display:grid; gap:5px; }
+.source-list li { padding:7px 10px; }
+.source-list li div { display:grid; margin-right:auto; min-width:0; }
+.source-list strong { font-size:.9rem; overflow-wrap:anywhere; }
+.process-action,.reset-tool { margin-top:20px; }
+.job-progress,.result-bar { margin:14px 0; }
+.job-progress progress { accent-color:var(--accent); }
+.tool-error { color:var(--text); border-left:3px solid #f28a70; margin-top:15px; padding-left:12px; }
+.result-card > p { color:var(--muted); margin-top:8px; }
+.result-bar { overflow-wrap:anywhere; }
+.result-bar label { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.output-image { max-width:100%; max-height:75vh; margin:auto; object-fit:contain; }
+.tool-group { margin:25px 0; }
+.tool-group > h2 { margin-bottom:11px; }
+.tool-list a { color:var(--accent); text-decoration:underline; text-underline-offset:3px; }
+@media(max-width:750px) { .topbar nav { flex-wrap:wrap; } }
+.text-result { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 24rem; overflow: auto; padding: 1rem; }
+.review-editor { margin-block:1.2rem; }
+.review-controls { display:flex; flex-wrap:wrap; gap:.8rem; }
+.review-controls label,.edit-label { display:grid; gap:.35rem; min-width:0; }
+.review-controls input,.review-controls select,.edit-label input { padding:.55rem; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:10px; }
+.review-controls input { width:6rem; }
+.edit-label { margin-block:.6rem; max-width:28rem; }
+.review-editor .page-frame { margin-block:.8rem; }
+.mark-layer { position:absolute; inset:0; cursor:crosshair; overflow:hidden; }
+.review-mark { position:absolute; display:flex; align-items:center; white-space:nowrap; overflow:hidden; pointer-events:none; }
+.review-mark.highlight { background:rgb(255 201 20 / 42%); }
+.review-mark.label { color:#301c7d; font-family:Arial,sans-serif; }
+.review-mark.draft { outline:2px dashed #6d43bf; outline-offset:-2px; }
+.mark-list { display:grid; gap:.3rem; padding-left:1.25rem; }
+.mark-list li span { overflow-wrap:anywhere; margin-right:.5rem; }
+.setting.batch-mode { margin:0 0 18px; }
+.batch-limits { font-size:.87rem; color:var(--muted); margin-top:12px; }
+.batch-report { margin:16px 0; max-height:17rem; overflow:auto; }
+.batch-report li { display:grid; gap:4px; padding:10px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+.batch-report span { color:var(--muted); font-size:.86rem; }
+.result-bar label,.result-bar strong { min-width:0; max-width:100%; overflow-wrap:anywhere; }

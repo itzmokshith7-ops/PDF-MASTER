@@ -1,0 +1,12 @@
+{
+  "id": "workflows",
+  "category": "automation",
+  "name": "Build a workflow",
+  "description": "Arrange PDF tools in order, save a template and run it on one or more files.",
+  "location": "browser",
+  "engine": "pipeline",
+  "inputs": { "kind": "pdf", "minFiles": 1, "maxFiles": 12 },
+  "operations": ["searchable-pdf", "compress", "watermark", "page-numbers", "rotate", "reverse", "extract"],
+  "options": [],
+  "limits": { "maxInputMiB": 30, "maxPages": 500, "maxOutputs": 12, "maxSteps": 8 }
+}

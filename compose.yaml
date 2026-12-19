@@ -1,0 +1,49 @@
+name: pdf-master
+x-restricted: &restricted
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
+  pids_limit: 128
+  mem_limit: 384m
+  cpus: 1.0
+services:
+  api:
+    <<: *restricted
+    build:
+      context: .
+      dockerfile: deploy/api.Dockerfile
+    networks: [private]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/v1/health',timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  web:
+    <<: *restricted
+    build:
+      context: .
+      dockerfile: deploy/web.Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${PDF_BIND:-127.0.0.1}:${PDF_PORT:-8443}:8443"
+    networks: [private, edge]
+    volumes:
+      - type: bind
+        source: ${PDF_TLS_DIR:-./deploy/tls}
+        target: /etc/pdf-tls
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--no-check-certificate", "-O", "/dev/null", "https://127.0.0.1:8443/api/v1/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+networks:
+  private:
+    internal: true
+  edge: {}

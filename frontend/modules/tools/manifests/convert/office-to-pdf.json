@@ -1,0 +1,19 @@
+{
+  "id": "office-to-pdf",
+  "category": "convert",
+  "name": "Office to PDF",
+  "description": "Convert a Word document, Excel workbook or PowerPoint presentation on this device. The first run loads about 237 MiB of local engine files.",
+  "engine": "LibreOffice WASM",
+  "location": "browser",
+  "inputs": {
+    "kind": "office",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [],
+  "limits": {
+    "maxInputMiB": 10,
+    "maxPages": 500,
+    "maxOutputs": 1
+  }
+}

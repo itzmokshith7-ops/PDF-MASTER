@@ -1,0 +1,46 @@
+{
+  "id": "watermark",
+  "category": "edit",
+  "name": "Add a watermark",
+  "description": "Place your text across the center of selected pages.",
+  "engine": "pdf-lib",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 1,
+    "maxFiles": 1
+  },
+  "options": [
+    {
+      "key": "text",
+      "label": "Watermark text",
+      "type": "text",
+      "default": "DRAFT",
+      "hint": "Up to 80 characters supported by Helvetica (Western European text)."
+    },
+    {
+      "key": "opacity",
+      "label": "Opacity",
+      "type": "select",
+      "default": "0.25",
+      "choices": [
+        "0.15",
+        "0.25",
+        "0.45",
+        "0.65"
+      ]
+    },
+    {
+      "key": "pages",
+      "label": "Pages",
+      "type": "text",
+      "default": "all",
+      "hint": "Use all, a page number, or ranges such as 1-3,5."
+    }
+  ],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 500,
+    "maxOutputs": 1
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "preview",
+  "category": "documents",
+  "name": "PDF preview",
+  "description": "Open a document and read its pages on this device.",
+  "engine": { "id": "pdfjs", "location": "browser" },
+  "inputs": { "accept": ".pdf,application/pdf", "maxFiles": 1 },
+  "limits": { "maxMiB": 30, "maxPages": 500 },
+  "options": {
+    "zoom": {
+      "default": "fit",
+      "choices": [
+        { "value": "fit", "label": "Fit width" },
+        { "value": "0.75", "label": "75%" },
+        { "value": "1", "label": "100%" },
+        { "value": "1.5", "label": "150%" }
+      ]
+    }
+  }
+}

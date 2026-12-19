@@ -1,0 +1,35 @@
+{
+  "id": "interleave",
+  "category": "organize",
+  "name": "Interleave two PDFs",
+  "description": "Alternate pages from two stacks, starting with the first. Remaining pages follow in stack order.",
+  "engine": "pdf-lib",
+  "location": "browser",
+  "inputs": {
+    "kind": "pdf",
+    "minFiles": 2,
+    "maxFiles": 2,
+    "roles": [
+      "First stack",
+      "Second stack"
+    ]
+  },
+  "options": [
+    {
+      "key": "direction",
+      "label": "Second stack order",
+      "type": "select",
+      "default": "Forward",
+      "hint": "Choose Reverse for a pile of back sides scanned last page first.",
+      "choices": [
+        "Forward",
+        "Reverse"
+      ]
+    }
+  ],
+  "limits": {
+    "maxInputMiB": 30,
+    "maxPages": 500,
+    "maxOutputs": 1
+  }
+}

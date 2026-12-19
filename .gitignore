@@ -1,0 +1,53 @@
+.venv/
+__pycache__/
+*.py[cod]
+node_modules/
+dist/
+.env
+*.log
+frontend/public/pdfjs/
+frontend/public/office-engine/
+frontend/public/qpdf-engine/
+frontend/public/ocr-engine/
+deploy/tls/
+*.pem
+*.key
+pdf-master-settings*.json
+
+# Node.js
+node_modules/
+dist/
+.next/
+.vite/
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Temporary files
+uploads/
+temp/
+tmp/
+outputs/
+*.log
+
+# Editor and system files
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Testing
+coverage/
+.pytest_cache/
