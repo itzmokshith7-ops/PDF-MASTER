@@ -3,7 +3,8 @@ import wasm from '@embedpdf/pdfium/pdfium.wasm?url'
 
 import {wrap,overflow,type Space} from './textLayout'
 import type {ScanStyle} from './scanText'
-export type Run={index:number,text:string,x:number,y:number,w:number,h:number,scan?:ScanStyle,compressed?:boolean}
+import {plan,type Paragraph,type Plan} from './paragraphLayout'
+export type Run={index:number,text:string,x:number,y:number,w:number,h:number,scan?:ScanStyle,compressed?:boolean,pt?:number,ink?:number[]}
 async function boot(){
   const res=await fetch(wasm)
   if(!res.ok)throw Error('Could not load the text engine.')
@@ -13,13 +14,14 @@ async function boot(){
 }
 let instance:ReturnType<typeof boot>|undefined
 
-export async function textPage(file:File,num:number,change?:{run:Run,value:string,font:string,space:Space}){
+export async function textPage(file:File,num:number,change?:{run:Run,value:string,font:string,space:Space},
+  flow?:{paragraph:Paragraph,value:string,font:string}){
   const p=await(instance??=boot())
   const bytes=new Uint8Array(await file.arrayBuffer())
   // The package declarations omit the Emscripten heap views exposed at runtime.
   const m=p.pdfium as typeof p.pdfium & {
     _malloc:(size:number)=>number; _free:(ptr:number)=>void
-    HEAPU8:Uint8Array; HEAP32:Int32Array; HEAPU32:Uint32Array; HEAPF32:Float32Array
+    HEAPU8:Uint8Array; HEAP32:Int32Array; HEAPU32:Uint32Array; HEAPF32:Float32Array; HEAPF64:Float64Array
   }
   const mem=(n:number)=>{
     const addr=m._malloc(n)
@@ -31,6 +33,8 @@ export async function textPage(file:File,num:number,change?:{run:Run,value:strin
   const runs:Run[]=[]
   let result:File|undefined
   let expected:string[]=[]
+  let layout:Plan|undefined
+  const addedPages:number[]=[]
   try{
     m.HEAPU8.set(bytes,input)
     doc=p.FPDF_LoadMemDocument(input,bytes.length,'')
@@ -60,10 +64,73 @@ export async function textPage(file:File,num:number,change?:{run:Run,value:strin
         const matrix=p.FPDFPageObj_GetMatrix(obj,ptr)?m.HEAPF32.slice(ptr/4,ptr/4+6):undefined
         const compressed=!!matrix&&Math.abs(matrix[1])<.001&&Math.abs(matrix[2])<.001&&
           matrix[0]>0&&matrix[0]<matrix[3]*.7
-        runs.push({index,text,...rect,compressed})
+        const pt=matrix&&p.FPDFTextObj_GetFontSize(obj,ptr)?m.HEAPF32[ptr/4]*Math.hypot(matrix[2],matrix[3]):undefined
+        const ink=p.FPDFPageObj_GetFillColor(obj,ptr,ptr+4,ptr+8,ptr+12)?Array.from(m.HEAPU32.slice(ptr/4,ptr/4+3)):undefined
+        runs.push({index,text,...rect,compressed,pt,ink})
       }
     }
     p.FPDFText_ClosePage(layer);layer=0
+    if(flow){
+      const {paragraph:q,value,font}=flow
+      const source=p.FPDFPage_GetObject(page,q.main.index)
+      if(!source||!p.FPDFPageObj_GetMatrix(source,ptr))throw Error('Select a paragraph again.')
+      const matrix=m.HEAPF32.slice(ptr/4,ptr/4+6)
+      if(p.FPDFPage_GetRotation(page)||Math.abs(matrix[1])>.001||Math.abs(matrix[2])>.001)
+        throw Error('Paragraph editing needs upright text. Rotate this page first.')
+      const originalFont=p.FPDFTextObj_GetFont(source)
+      const make=()=>{
+        const obj=font==='Original'?p.FPDFPageObj_CreateTextObj(doc,originalFont,q.size):p.FPDFPageObj_NewTextObj(doc,font,q.size)
+        if(!obj)throw Error('Cannot load this font. Choose another font.')
+        return obj
+      }
+      const put=(obj:number,s:string)=>{
+        m.stringToUTF16(s,ptr,65536)
+        if(!p.FPDFText_SetText(obj,ptr)||!p.FPDFPageObj_GetBounds(obj,ptr,ptr+4,ptr+8,ptr+12))
+          throw Error('This font cannot encode your text. Choose another font.')
+        return m.HEAPF32.slice(ptr/4,ptr/4+4)
+      }
+      const probe=make()
+      try{
+        const ascent=Math.max(q.size*.65,Math.min(q.size*.86,put(probe,q.main.text)[3]))
+        layout=plan(q,value,s=>{
+          if(!s)return 0
+          const bounds=put(probe,s)
+          return bounds[2]-Math.min(0,bounds[0])
+        },ascent)
+      }finally{p.FPDFPageObj_Destroy(probe)}
+      // Map the visible crop origin into the original page coordinate system.
+      p.FPDF_DeviceToPage(page,0,0,10000,10000,0,0,0,ptr,ptr+8)
+      const ox=m.HEAPF64[ptr/8],oy=m.HEAPF64[ptr/8+1]
+      const targets=[page]
+      for(let i=0;i<layout.added;i++){
+        const target=p.FPDFPage_New(doc,num+i,q.width,q.height)
+        if(!target)throw Error('Cannot add a continuation page.')
+        targets.push(target);addedPages.push(target)
+      }
+      // Resolve handles before modifying object order. Original downstream text
+      // keeps its embedded fonts, colors, kerning and graphics state.
+      const remove=q.rows.flatMap(row=>row.runs.map(r=>p.FPDFPage_GetObject(page,r.index)))
+      const moves=layout.moves.flatMap(move=>move.row.runs.map(r=>({...move,obj:p.FPDFPage_GetObject(page,r.index)})))
+      for(const line of layout.lines){
+        if(!line.text)continue
+        const obj=make()
+        put(obj,line.text)
+        const [r,g,b]=q.color
+        p.FPDFPageObj_SetFillColor(obj,r,g,b,255)
+        p.FPDFPageObj_Transform(obj,1,0,0,1,(line.page?0:ox)+line.x,(line.page?q.height:oy)-line.baseline)
+        p.FPDFPage_InsertObject(targets[line.page],obj)
+      }
+      for(const move of moves){
+        if(move.page&&!p.FPDFPage_RemoveObject(page,move.obj))throw Error('Cannot move this text to another page.')
+        p.FPDFPageObj_Transform(move.obj,1,0,0,1,move.page?-ox:0,(move.page?q.height-oy:0)-move.dy)
+        if(move.page)p.FPDFPage_InsertObject(targets[move.page],move.obj)
+      }
+      for(const obj of remove){
+        if(!p.FPDFPage_RemoveObject(page,obj))throw Error('Cannot replace this paragraph.')
+        p.FPDFPageObj_Destroy(obj)
+      }
+      for(const target of targets)if(!p.FPDFPage_GenerateContent(target))throw Error('Cannot rebuild the edited page.')
+    }
     if(change){
       const {run,value,font,space}=change
       if(!runs.some(r=>r.index===run.index&&r.text===run.text))throw Error('Select the text again.')
@@ -122,6 +189,8 @@ export async function textPage(file:File,num:number,change?:{run:Run,value:strin
         if(value.trim()&&!p.FPDFPage_InsertObjectAtIndex(page,obj,run.index))throw Error('Cannot insert this text.')
       }
       if(!p.FPDFPage_GenerateContent(page))throw Error('Cannot rebuild this page.')
+    }
+    if(change||flow){
       writer=p.PDFiumExt_OpenFileWriter()
       if(!p.FPDF_SaveAsCopy(doc,writer,2))throw Error('Cannot save changes.')
       const n=p.PDFiumExt_GetFileWriterSize(writer)
@@ -131,6 +200,7 @@ export async function textPage(file:File,num:number,change?:{run:Run,value:strin
       result=new File([new Uint8Array(m.HEAPU8.slice(out,out+n))],'edited.pdf',{type:'application/pdf'})
     }
   }finally{
+    for(const target of addedPages)p.FPDF_ClosePage(target)
     if(writer)p.PDFiumExt_CloseFileWriter(writer)
     if(layer)p.FPDFText_ClosePage(layer)
     if(page)p.FPDF_ClosePage(page)
@@ -141,5 +211,12 @@ export async function textPage(file:File,num:number,change?:{run:Run,value:strin
     const check=await textPage(result,num)
     if(!expected.every(s=>check.runs.some(r=>r.text===s)))throw Error('The font could not reproduce this text. Try Helvetica or another font.')
   }
-  return {runs,result}
+  if(result&&layout){
+    for(let i=0;i<=layout.added;i++){
+      const check=await textPage(result,num+i)
+      if(layout.lines.some(l=>l.page===i&&l.text&&!check.runs.some(r=>r.text===l.text)))
+        throw Error('The embedded font lacks some characters. Select a replacement font to preview the paragraph.')
+    }
+  }
+  return {runs,result,layout}
 }

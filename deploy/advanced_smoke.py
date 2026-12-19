@@ -55,11 +55,93 @@ a,b=sample("SAMPLE"),sample("CHANGED")
 def upload(loc,data):
     loc.set_input_files({"name":"synthetic.pdf","mimeType":"application/pdf","buffer":data})
 
+def check_paragraphs(tab):
+    w=PdfWriter()
+    font=DictionaryObject({N("/Type"):N("/Font"),N("/Subtype"):N("/Type1"),N("/BaseFont"):N("/Times-Roman")})
+    for sheet in range(2):
+        page=w.add_blank_page(520,420)
+        page[N("/Resources")]=DictionaryObject({N("/Font"):DictionaryObject({N("/F1"):font})})
+        commands=[]
+        for x,y,s in [(28,370,"Begin this example with some original"),(28,354,"words in the left column."),
+                      (28,318,"Following paragraph"),(28,302,"More content below."),
+                      (288,370,"Right column remains unchanged."),(288,354,"Same position as before.")]:
+            commands.append(f"BT 0.12 0.2 0.5 rg /F1 12 Tf 1 0 0 1 {x} {y} Tm ({s if not sheet else 'NEXT ORIGINAL PAGE'}) Tj ET")
+        stream=DecodedStreamObject()
+        stream.set_data(" ".join(commands).encode())
+        page[N("/Contents")]=w._add_object(stream)
+    buf=io.BytesIO()
+    w.write(buf)
+
+    def edit(data,value):
+        tab.goto(base+"/editor")
+        upload(tab.locator(".studio-open input"),data)
+        tab.get_by_role("button",name="Paragraphs",exact=True).click()
+        tab.locator(".paragraph-hit").first.wait_for(timeout=90000)
+        tab.locator(".paragraph-hit").first.click()
+        box=tab.get_by_label("Paragraph text")
+        print("Detected:",box.input_value()[:130],flush=True)
+        box.fill(value)
+        tab.locator(".paragraph-work .export:enabled, .paragraph-work [role=alert]").first.wait_for(timeout=40000)
+        if tab.locator(".paragraph-work [role=alert]").count():
+            raise AssertionError(tab.locator(".paragraph-work [role=alert]").first.inner_text())
+        print(tab.locator(".paragraph-work [role=status]").inner_text(),flush=True)
+        tab.get_by_text("Apply paragraph",exact=True).click()
+        with tab.expect_download() as dl:
+            tab.get_by_text("Download edited PDF",exact=True).click()
+        return PdfReader(dl.value.path())
+
+    for n in (5,34):
+        pdf=edit(buf.getvalue(),"Improved wording stays readable throughout this document. "*n)
+        found={}
+        def inspect(text,cm,tm,font,size):
+            if text.strip():
+                key=text.strip().split()[0]
+                found.setdefault(key,[]).append((i,tm[4]+cm[4],tm[5]+cm[5],size))
+        for i,p in enumerate(pdf.pages):
+            p.extract_text(visitor_text=inspect)
+        print("Flow",len(pdf.pages),str(found.get("Following")),str(found.get("Right")),flush=True)
+        assert "Begin" not in found and "Improved" in found
+        assert abs(found["Improved"][0][-1]-12)<.1
+        assert found["Right"][0][:3]==(0,288,370)
+        assert found["NEXT"][0][0]==len(pdf.pages)-1
+        if n==5:
+            assert len(pdf.pages)==2 and found["Following"][0][2]<310
+        else:
+            assert len(pdf.pages)>2 and found["Following"][0][0]>0
+        assert sum(page.extract_text().count("Improved") for page in pdf.pages)==n
+    print("Native paragraph flow, adjacent column, continuation pages OK",flush=True)
+    # Place a rule below the paragraph and verify that it forces a break.
+    original=w.pages[0]["/Contents"].get_data()
+    w.pages[0]["/Contents"].set_data(original+b"\nq 0 0 0 rg 28 289 215 3 re f Q")
+    ruled=io.BytesIO()
+    w.write(ruled)
+    pdf=edit(ruled.getvalue(),"Improved wording stays readable throughout this document. "*5)
+    assert len(pdf.pages)==3 and "Following" in pdf.pages[1].extract_text()
+    assert b" re" in pdf.pages[0].get_contents().get_data() or b" l" in pdf.pages[0].get_contents().get_data()
+    print("Fixed artwork break OK",flush=True)
+    image=Image.new("RGB",(1200,1600),"white")
+    pen=ImageDraw.Draw(image)
+    face=ImageFont.truetype("times.ttf",46)
+    for y,line in [(100,"Sample words on this scanned page include"),(160,"more text on a second line."),(270,"Following text remains clear.")]:
+        pen.text((70,y),line,font=face,fill=(25,50,125))
+    scan=io.BytesIO()
+    image.save(scan,"PDF",resolution=144,quality=98)
+    pdf=edit(scan.getvalue(),"Changes in this scanned paragraph should move everything below it. "*4)
+    assert pdf.pages[0].extract_text().count("Changes")==4
+    pixels=pdf.pages[0].images[0].image.convert("L")
+    k=pixels.height/1600
+    assert pixels.crop((0,int(465*k),pixels.width,int(1350*k))).getextrema()[0]<150
+    print("Scanned paragraph reflow OK",flush=True)
+
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM_EXECUTABLE"))
     tab=browser.new_page(viewport={"width":1280,"height":1400})
     tab.set_default_timeout(15000)
     tab.on("pageerror",lambda e:print("pageerror",e,flush=True))
+    if os.getenv("PARAGRAPH_TEST"):
+        check_paragraphs(tab)
+        browser.close()
+        sys.exit(0)
     tab.goto(base+"/tools")
     tab.locator(".tool-group .home-card").first.wait_for()
     assert tab.locator(".tool-group .home-card").count()==105

@@ -4,6 +4,8 @@ import {textPage,type Run} from './nativeText'
 import {Link} from 'react-router-dom'
 import {room} from './textLayout'
 import {scanPage,replaceScan,wholeLine} from './scanText'
+import {paragraphs,protectArtwork,type Paragraph} from './paragraphLayout'
+import {ParagraphDesk} from './ParagraphDesk'
 
 export default function TextDesk({file,close,draw}:{file:File,close:()=>void,draw:(f:File)=>void}){
   const [history,save]=useState([file])
@@ -19,9 +21,14 @@ export default function TextDesk({file,close,draw}:{file:File,close:()=>void,dra
   const [scanned,markPage]=useState<number[]>([])
   const [progress,report]=useState('')
   const [showTargets,highlight]=useState(true)
+  const [paragraphMode,switchMode]=useState(false)
+  const [selected,select]=useState<Paragraph>()
+  const [dimensions,measure]=useState({width:0,height:0})
   const [error,fail]=useState('')
   const [busy,wait]=useState(false)
   const canvas=useRef<HTMLCanvasElement>(null)
+  const groups=useMemo(()=>paragraphMode&&runs&&canvas.current&&!progress?
+    paragraphs(runs,dimensions.width,dimensions.height,canvas.current.height):[],[runs,dimensions,paragraphMode,progress])
   const space=useMemo(()=>run&&runs&&canvas.current?room(canvas.current,run,runs):undefined,[run,runs])
   const useScan=scan||scanned.includes(page)
   useEffect(()=>{
@@ -41,6 +48,7 @@ export default function TextDesk({file,close,draw}:{file:File,close:()=>void,dra
       const dest=canvas.current
       dest.width=c.width;dest.height=c.height
       dest.getContext('2d')!.drawImage(c,0,0)
+      measure({width:v.width,height:v.height})
       list(data.runs)
       if(useScan||!data.runs.length){
         report('Looking for scanned words…')
@@ -63,10 +71,20 @@ export default function TextDesk({file,close,draw}:{file:File,close:()=>void,dra
       if(result){save([...history.slice(-4),result]);pick(undefined)}
     }catch(e){fail(String(e))}finally{wait(false)}
   }
-  return <div className="studio-grid">
+  return <>
+  {selected&&canvas.current&&<ParagraphDesk file={current} page={page} source={canvas.current} paragraph={selected}
+    cancel={()=>select(undefined)} commit={(f,added)=>{
+      if(selected.scan)markPage([...new Set([...scanned,...Array.from({length:added+1},(_,i)=>page+i)])])
+      select(undefined);save([...history.slice(-4),f])
+    }}/>}
+  <div className="studio-grid" style={selected?{display:'none'}:undefined}>
     <fieldset disabled={busy}>
       <strong>Edit existing text</strong>
-      <p>Click text to edit it. Enter applies your change, Esc cancels. Clear the text to delete it.</p>
+      <div className="paragraph-modes">
+        <button disabled={!!run} aria-pressed={!paragraphMode} onClick={()=>switchMode(false)}>Words</button>
+        <button disabled={!!run} aria-pressed={paragraphMode} onClick={()=>switchMode(true)}>Paragraphs</button>
+      </div>
+      <p>{paragraphMode?'Click a paragraph to rewrap the text and move the lines below it.':'Click text to edit it. Enter applies your change, Esc cancels. Clear the text to delete it.'}</p>
       {!run&&<label><input type="checkbox" checked={scan} onChange={e=>enableScan(e.target.checked)}/> Scan mixed pages for words</label>}
       <label><input type="checkbox" checked={showTargets} onChange={e=>highlight(e.target.checked)}/> Show editable areas</label>
       {run?.compressed&&<p>This text looks squeezed. Apply the edit to restore normal character widths.</p>}
@@ -98,7 +116,7 @@ export default function TextDesk({file,close,draw}:{file:File,close:()=>void,dra
         <button disabled={page===1||busy||!!run} onClick={()=>go(page-1)}>Previous</button>
         {page} / {pdf?.numPages??'…'}
         <button disabled={!pdf||page>=pdf.numPages||busy||!!run} onClick={()=>go(page+1)}>Next</button>
-        {runs?runs.length+' text blocks':'Reading page…'}
+        {runs?paragraphMode?groups.length+' paragraphs':runs.length+' text blocks':'Reading page…'}
       </div>
       <div className={showTargets?'':'clean-page'} style={{position:'relative',overflow:'hidden',visibility:runs?'visible':'hidden'}}>
         <canvas ref={canvas} style={{display:'block'}}/>
@@ -109,10 +127,15 @@ export default function TextDesk({file,close,draw}:{file:File,close:()=>void,dra
             fontSize:Math.min(24,Math.max(16,run.h*(canvas.current?.clientHeight??0)/85))}}
           value={value} onChange={e=>{input(e.target.value.replace(/[\r\n]+/g,' '));fail('')}}
           onKeyDown={e=>{if(e.key==='Escape'){pick(undefined);fail('')}else if(e.key==='Enter'&&!e.nativeEvent.isComposing){e.preventDefault();apply()}}}/>}
-        {runs?.map(r=><button className={'text-hit'+(r.scan?' scan-hit':'')} disabled={busy||!!progress} key={r.index} title={r.text} aria-label={'Edit '+r.text}
+        {paragraphMode?groups.map((p,i)=><button className="text-hit paragraph-hit" key={i}
+          aria-label={'Edit paragraph '+(i+1)+': '+p.text.slice(0,65)} title={p.text.slice(0,110)}
+          onClick={()=>select(protectArtwork(p,canvas.current!))} style={{left:p.left/p.width*100+'%',width:(p.right-p.left)/p.width*100+'%',
+            top:p.top/p.height*100+'%',height:(p.bottom-p.top)/p.height*100+'%'}}/>):
+        runs?.map(r=><button className={'text-hit'+(r.scan?' scan-hit':'')} disabled={busy||!!progress} key={r.index} title={r.text} aria-label={'Edit '+r.text}
           onClick={()=>{pick(r);style('Original');input(r.text);fail('')}}
           style={{left:r.x+'%',top:r.y+'%',width:r.w+'%',height:r.h+'%',zIndex:Math.max(1,10000-Math.round(r.w*r.h))}}/>)}
       </div>
     </div>
   </div>
+  </>
 }

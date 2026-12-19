@@ -78,7 +78,7 @@ export function Studio({tool}:{tool:Tool}){
   const [file,setFile]=useState<File>()
   const [direct,toggle]=useState(tool.id==='studio')
   return <section className="directory studio">
-    <h1>{tool.name}</h1><p>{direct?'Click existing PDF text to change the actual characters.':tool.description}</p>
+    <h1>{tool.name}</h1><p>{direct?'Edit words or full paragraphs. Scanned pages use English OCR.':tool.description}</p>
     {!file&&tool.id==='studio'&&<div className="studio-row">
       <button aria-pressed={direct} onClick={()=>toggle(true)}>Edit existing text</button>
       <button aria-pressed={!direct} onClick={()=>toggle(false)}>Draw & annotate</button>
